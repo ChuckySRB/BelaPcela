@@ -1,10 +1,11 @@
 import type { GraphProjection } from './types';
 export const layoutInput = (projection: GraphProjection) => {
+  const layoutEdges = projection.edges.filter(edge => edge.kind !== 'assertion');
   // A tree layout is safe only when every visual node has at most one incoming edge
   // and the directed graph is acyclic. Multi-parent hubs keep layered placement.
   const incoming = new Map(projection.nodes.map(node => [node.id, 0]));
   const children = new Map<string, string[]>();
-  for (const edge of projection.edges) { incoming.set(edge.target, (incoming.get(edge.target) || 0) + 1); children.set(edge.source, [...(children.get(edge.source) || []), edge.target]); }
+  for (const edge of layoutEdges) { incoming.set(edge.target, (incoming.get(edge.target) || 0) + 1); children.set(edge.source, [...(children.get(edge.source) || []), edge.target]); }
   const queue = [...incoming].filter(([, degree]) => degree === 0).map(([id]) => id);
   const singleParent = [...incoming.values()].every(degree => degree <= 1);
   for (let i = 0; i < queue.length; i++) for (const child of children.get(queue[i]) || []) { incoming.set(child, incoming.get(child)! - 1); if (!incoming.get(child)) queue.push(child); }
@@ -21,5 +22,5 @@ export const layoutInput = (projection: GraphProjection) => {
     'elk.padding': '[top=20,left=20,bottom=20,right=20]',
   },
   children: projection.nodes.map(node => ({ id: node.id, width: node.width, height: node.height })),
-  edges: projection.edges.map(edge => ({ id: edge.id, sources: [edge.source], targets: [edge.target] })),
+  edges: layoutEdges.map(edge => ({ id: edge.id, sources: [edge.source], targets: [edge.target] })),
 }; };

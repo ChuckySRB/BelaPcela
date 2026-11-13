@@ -3,6 +3,7 @@ import { parentageLabels } from '../domain/people';
 import type { FamilyGroup, GraphProjection, GraphViewState, VisualEdge } from './types';
 import { HUB_SIZE, PORTRAIT_SIZE } from './types';
 import { branchVisibility } from './branchVisibility';
+import { sharedParents } from '../domain/kinship';
 
 export class GraphProjectionService {
   /** Iterative traversal of the entire connected network; deliberately no depth limit. */
@@ -86,6 +87,7 @@ export class GraphProjectionService {
       });
     }
     archive.kinshipAssertions.forEach(assertion => {
+      if (/^(Брат|Сестра|Полубрат|Полусестра)/i.test(assertion.label) && sharedParents(archive, ...assertion.personIds).length) return;
       if (assertion.personIds.every(id => visible.has(id))) edges.push({
         id: `assertion:${assertion.id}`, source: `person:${assertion.personIds[0]}`, target: `person:${assertion.personIds[1]}`,
         kind: 'assertion', label: assertion.label, relationshipIds: [assertion.id],

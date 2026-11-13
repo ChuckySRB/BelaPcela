@@ -30,13 +30,13 @@ describe('profile schema upgrade', () => {
     legacy.close();
     const upgraded = createFamilyDatabase(name); databases.push(upgraded);
     const snapshot = await new ArchiveRepository(upgraded).initialize(demoArchive);
-    expect(snapshot.revision).toBe(9);
+    expect(snapshot.revision).toBe(10);
     expect(snapshot.archive.name).toBe('Моја постојећа збирка');
     expect(snapshot.archive.people.map(person => person.id)).toEqual(demoArchive.people.map(person => person.id));
     expect(snapshot.archive.people.every(person => person.createdAt === timestamp && person.updatedAt === timestamp)).toBe(true);
     expect(snapshot.archive.events.find(event => event.id === 'b-n')?.date?.year).toBe(1952);
     expect(snapshot.archive.parentChildRelationships).toHaveLength(demoArchive.parentChildRelationships.length);
-    expect((await upgraded.table('archives').get(demoArchive.id)).schemaVersion).toBe(3);
+    expect((await upgraded.table('archives').get(demoArchive.id)).schemaVersion).toBe(4);
   });
 });
 

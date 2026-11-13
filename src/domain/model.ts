@@ -5,6 +5,7 @@ export interface Entity {
   updatedAt?: string;
 }
 export interface Person extends Entity {
+  gender?: 'male' | 'female' | 'unknown';
   name?: string;
   nickname?: string;
   biography?: string;

@@ -22,6 +22,7 @@ export const contactSchema = z.strictObject({
 });
 export const factSchema = z.strictObject({ id: idSchema, label: text.trim().min(1), value: z.string().trim().min(1).max(1000) });
 export const personDetailsSchema = z.strictObject({
+  gender: z.enum(['male', 'female', 'unknown']).optional(),
   name: text.optional(), nickname: text.optional(), occupation: text.optional(), biography: z.string().max(20000).optional(),
   maidenName: text.optional(), identityNote: z.string().max(1000).optional(), preferredMediaId: idSchema.optional(),
   aliases: z.array(text.trim().min(1)).max(50).optional(),

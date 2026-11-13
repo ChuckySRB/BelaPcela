@@ -4,6 +4,8 @@ import { DomainError, idSchema, parentageSchema, partnershipSchema, personDetail
 import { eventDetailsSchema, placeDetailsSchema, mediaDetailsSchema } from '../domain/catalogSchemas';
 import { eventHasSubject } from '../domain/events';
 import { getRelationship, relationshipCollections, relationshipVersion } from '../domain/relationships';
+import { deletePerson } from '../domain/personDeletion';
+import { sharedParents } from '../domain/kinship';
 
 export const relativeKindSchema = z.enum(['parent', 'child', 'partner', 'sibling']);
 export type RelativeKind = z.infer<typeof relativeKindSchema>;
@@ -15,6 +17,7 @@ const relationshipUpdateSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('kinship'), id: idSchema, changes: z.strictObject({ personIds: z.tuple([idSchema, idSchema]).optional(), label: z.string().trim().min(1).max(200).optional() }) }),
 ]);
 const commandSchema = z.discriminatedUnion('type', [
+  z.strictObject({ type: z.literal('deletePerson'), personId: idSchema, expectedVersion: z.string().min(1) }),
   z.strictObject({ type: z.literal('updateRelationship'), relationship: relationshipUpdateSchema, expectedVersion: z.string().min(1).max(5000) }),
   z.strictObject({ type: z.literal('deleteRelationship'), relationship: z.strictObject({ type: relationshipTypeSchema, id: idSchema }), expectedVersion: z.string().min(1).max(5000) }),
   z.strictObject({ type: z.literal('renameArchive'), name: z.string().trim().min(1).max(200) }),
@@ -33,7 +36,7 @@ const commandSchema = z.discriminatedUnion('type', [
 ]);
 export type ArchiveCommand = z.infer<typeof commandSchema>;
 export interface CommandResult { archive: FamilyArchive; personId?: string; recordId?: string }
-export const commandLabels = { updateRelationship: 'Измена породичне везе', deleteRelationship: 'Брисање породичне везе', renameArchive: 'Назив збирке', createPerson: 'Додавање особе', updatePerson: 'Измена особе', addRelative: 'Додавање сродника', savePlace: 'Чување места', saveEvent: 'Чување догађаја', addMedia: 'Додавање датотека', updateMedia: 'Измена описа датотеке', setPortrait: 'Избор портрета' };
+export const commandLabels = { deletePerson: 'Брисање особе', updateRelationship: 'Измена породичне везе', deleteRelationship: 'Брисање породичне везе', renameArchive: 'Назив збирке', createPerson: 'Додавање особе', updatePerson: 'Измена особе', addRelative: 'Додавање сродника', savePlace: 'Чување места', saveEvent: 'Чување догађаја', addMedia: 'Додавање датотека', updateMedia: 'Измена описа датотеке', setPortrait: 'Избор портрета' };
 
 function cleanDetails(details: z.infer<typeof personDetailsSchema>) {
   return Object.fromEntries(Object.entries(details).map(([key, value]) => [key,
@@ -57,6 +60,7 @@ export function applyCommand(archive: FamilyArchive, input: ArchiveCommand, newI
   const next: FamilyArchive = structuredClone(archive);
   let personId: string | undefined;
   let recordId: string | undefined;
+  if (command.type === 'deletePerson') { deletePerson(next, command.personId, command.expectedVersion); recordId = command.personId; }
   if (command.type === 'renameArchive') next.name = command.name;
   if (command.type === 'updateRelationship' || command.type === 'deleteRelationship') {
     const relationship = getRelationship(next, command.relationship);
@@ -156,7 +160,10 @@ export function applyCommand(archive: FamilyArchive, input: ArchiveCommand, newI
       }
     } else if (command.otherParentId) throw new DomainError('Други родитељ се бира само при додавању детета.');
     if (command.relationship === 'partner') next.partnerships.push({ id: newId(), personIds: [command.anchorId, personId], kind: command.partnershipKind || 'unspecified' });
-    if (command.relationship === 'sibling') next.kinshipAssertions.push({ id: newId(), personIds: [command.anchorId, personId], label: 'Брат / сестра' });
+    if (command.relationship === 'sibling') {
+      if (sharedParents(next, command.anchorId, personId).length) throw new DomainError('Сродство већ произлази из заједничких родитеља. Посебна веза није потребна.');
+      next.kinshipAssertions.push({ id: newId(), personIds: [command.anchorId, personId], label: 'Брат / сестра' });
+    }
   }
   return { archive: validateArchive(next), personId, recordId };
 }

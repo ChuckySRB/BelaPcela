@@ -35,6 +35,23 @@ describe('portable archive formats and preflight', () => {
     expect(plan.kind).toBe('data-only'); expect(plan.files).toEqual([]); expect(plan.archive).toEqual(snapshot.archive); expect(plan.warnings).toHaveLength(1);
     await expect(exportFullZIP({ archive: plan.archive, files: [] })).rejects.toThrow('недостаје');
   });
+  it('preserves gender in both formats and imports schema 3 without assuming missing genders', async () => {
+    const snapshot = sample();
+    snapshot.archive.people[0].gender = 'male'; snapshot.archive.people[1].gender = 'female';
+    snapshot.archive.people[2].gender = 'unknown';
+    for (const blob of [exportDataJSON(snapshot.archive), await exportFullZIP(snapshot)]) {
+      const plan = await preflightImport(input(blob));
+      expect(plan.archive).toEqual(snapshot.archive);
+    }
+    const envelope = JSON.parse(await exportDataJSON(snapshot.archive).text());
+    expect(envelope.dataSchemaVersion).toBe(4);
+    envelope.dataSchemaVersion = 3;
+    for (const person of envelope.archive.people) delete person.gender;
+    const plan = await preflightImport(input(new NativeBlob([JSON.stringify(envelope)]) as Blob));
+    expect(plan.migratedFrom).toBe(3); expect(plan.archive).toEqual(envelope.archive);
+    envelope.dataSchemaVersion = 4; envelope.archive.people[0].gender = 'invalid';
+    await expect(preflightImport(input(new NativeBlob([JSON.stringify(envelope)]) as Blob))).rejects.toThrow();
+  });
   it('migrates known legacy single-person events and rejects future versions or broken references', async () => {
     const archive = { ...structuredClone(demoArchive), events: demoArchive.events.map(({ participants, ...event }) => ({ ...event, personId: participants[0].personId })) };
     const envelope = { format: 'BelaPcela', formatVersion: 1, dataSchemaVersion: 1, exportedAt: new Date().toISOString(), kind: 'data-only', archive };

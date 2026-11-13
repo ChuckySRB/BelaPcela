@@ -1,5 +1,6 @@
 import type { FamilyArchive, Person, RelationshipRef } from './model';
 import { eventHasSubject } from './events';
+import { siblingRelation } from './kinship';
 
 export const personLabel = (person?: Person) => person?.name?.trim() || 'Неименована особа';
 export function initials(person: Person) {
@@ -29,7 +30,7 @@ export const partnershipLabels = {
 } as const;
 
 export function relatives(archive: FamilyArchive, personId: string) {
-  const result: { person: Person; label: string; key: string; relationship: RelationshipRef }[] = [];
+  const result: { person: Person; label: string; key: string; relationship?: RelationshipRef }[] = [];
   const add = (id: string, label: string, ref: RelationshipRef) => {
     const person = archive.people.find(person => person.id === id);
     if (person) result.push({ person, label, key: `${ref.type}:${ref.id}`, relationship: ref });
@@ -47,6 +48,10 @@ export function relatives(archive: FamilyArchive, personId: string) {
   archive.kinshipAssertions.forEach(relation => {
     if (relation.personIds.includes(personId)) add(relation.personIds.find(id => id !== personId)!, relation.label, { type: 'kinship', id: relation.id });
   });
+  for (const person of archive.people) {
+    const sibling = siblingRelation(archive, personId, person.id);
+    if (sibling) result.push({ person, label: `${sibling.label} · из родитељства`, key: `derived:${person.id}` });
+  }
   return result;
 }
 

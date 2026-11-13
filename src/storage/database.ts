@@ -1,7 +1,7 @@
 import Dexie from 'dexie';
 
 export const collectionKeys = ['people', 'parentChildRelationships', 'partnerships', 'kinshipAssertions', 'events', 'places', 'media', 'sources'] as const;
-export const DATA_SCHEMA_VERSION = 3;
+export const DATA_SCHEMA_VERSION = 4;
 export const archiveStores = { archives: 'id', ...Object.fromEntries(collectionKeys.map(key => [key, '[archiveId+id], archiveId'])) };
 
 /** Additive v2 profile fields stay optional; the upgrade preserves every canonical record. */
@@ -30,6 +30,11 @@ export function createFamilyDatabase(name = 'BelaPcela'): Dexie {
       });
     });
     db.version(4).stores({ ...archiveStores, mediaFiles: '[archiveId+id], archiveId', preferences: 'key' });
+    db.version(5).stores({ ...archiveStores, mediaFiles: '[archiveId+id], archiveId', preferences: 'key' }).upgrade(async transaction => {
+      await transaction.table('archives').toCollection().modify(record => {
+        if (record.schemaVersion === 3) { record.schemaVersion = 4; record.revision += 1; record.updatedAt = new Date().toISOString(); }
+      });
+    });
     db.on('versionchange', () => db.close());
     return db;
 }
