@@ -2,6 +2,7 @@ import type { FamilyArchive, Person } from '../../domain/model';
 import { contactHref, contactLabels, profileEvents } from '../../domain/profile';
 import { eventHasPerson, eventLabel, formatDate } from '../../domain/events';
 import { recordHref } from '../../app/CatalogContext';
+import { genderLabels } from '../../domain/kinship';
 
 export function LifeTimeline({ archive, person }: { archive: FamilyArchive; person: Person }) {
   const events = profileEvents(archive, person.id);
@@ -18,9 +19,11 @@ export function LifeTimeline({ archive, person }: { archive: FamilyArchive; pers
 export function ProfileFacts({ person, archive }: { person: Person; archive: FamilyArchive }) {
   const aliases = (person.aliases || []).filter(alias => alias !== person.name);
   const places = archive.places.filter(place => archive.events.some(event => eventHasPerson(event, person.id) && event.placeId === place.id));
-  const hasFacts = person.maidenName || aliases.length || person.facts?.length;
+  const knownGender = person.gender && person.gender !== 'unknown' ? person.gender : undefined;
+  const hasFacts = knownGender || person.maidenName || aliases.length || person.facts?.length;
   return <>
     {hasFacts && <section className="profile-side-section"><h2>Подаци о особи</h2><dl className="profile-fact-list">
+      {knownGender && <div><dt>Пол</dt><dd>{genderLabels[knownGender]}</dd></div>}
       {person.maidenName && <div><dt>Девојачко презиме</dt><dd>{person.maidenName}</dd></div>}
       {aliases.length > 0 && <div><dt>Друга забележена имена</dt><dd>{aliases.map(alias => <span className="alias-tag" key={alias}>{alias}</span>)}</dd></div>}
       {person.facts?.map(fact => <div key={fact.id}><dt>{fact.label}</dt><dd>{fact.value}</dd></div>)}

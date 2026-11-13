@@ -7,6 +7,7 @@ import { TreeWorkspace } from '../features/tree/TreeWorkspace';
 import { PersonProfilePage } from '../features/tree/PersonDetails';
 import { GlobalSearchDialog } from '../features/people/GlobalSearchDialog';
 import { AboutDialog } from '../features/settings/AboutDialog';
+import { DeletePersonDialog } from '../features/people/DeletePersonDialog';
 import { EmptyCollection } from '../features/tree/EmptyCollection';
 import { PersonEditorDialog } from '../features/people/PersonEditorDialog';
 import { RelativeEditorDialog } from '../features/people/RelativeEditorDialog';
@@ -28,7 +29,7 @@ const ArchiveBackupDialog = lazy(() => import('../features/settings/ArchiveBacku
 const SettingsPage = lazy(() => import('../features/settings/SettingsPage'));
 const RelationshipDialog = lazy(() => import('../features/relationships/RelationshipDialog').then(module => ({ default: module.RelationshipDialog })));
 
-type DialogState = { kind: 'relationship'; target: RelationshipRef; mode: 'view' | 'edit' | 'delete' } | { kind: 'backup' } | { kind: 'search' } | { kind: 'relative'; personId: string } | { kind: 'edit'; personId?: string } | { kind: 'event'; id?: string; personId?: string } | { kind: 'place'; id?: string } | { kind: 'upload'; links: MediaLink[] } | { kind: 'media'; id: string } | { kind: 'about' } | null;
+type DialogState = { kind: 'deletePerson'; personId: string } | { kind: 'relationship'; target: RelationshipRef; mode: 'view' | 'edit' | 'delete' } | { kind: 'backup' } | { kind: 'search' } | { kind: 'relative'; personId: string } | { kind: 'edit'; personId?: string } | { kind: 'event'; id?: string; personId?: string } | { kind: 'place'; id?: string } | { kind: 'upload'; links: MediaLink[] } | { kind: 'media'; id: string } | { kind: 'about' } | null;
 const readRoute = () => window.location.hash.slice(1) || '/tree';
 const navigate = (path: string) => { window.location.hash = path; };
 const navigation = [
@@ -58,10 +59,11 @@ function ArchiveApp({ store }: { store: ArchiveStore }) {
   const openProfile = useCallback((id: string) => { dispatch({ type: 'select', personId: id }); navigate(`/person/${id}`); }, []);
   const addRelative = useCallback((personId: string) => setDialog({ kind: 'relative', personId }), []);
   const editPerson = useCallback((personId: string) => setDialog({ kind: 'edit', personId }), []);
+  const deletePerson = useCallback((personId: string) => setDialog({ kind: 'deletePerson', personId }), []);
   const editRelationship = useCallback((target: RelationshipRef) => setDialog({ kind: 'relationship', target, mode: 'edit' }), []);
   const deleteRelationship = useCallback((target: RelationshipRef) => setDialog({ kind: 'relationship', target, mode: 'delete' }), []);
   const inspectRelationship = useCallback((target: RelationshipRef) => setDialog({ kind: 'relationship', target, mode: 'view' }), []);
-  const actions = useMemo(() => ({ selectPerson, focusPerson, openProfile, addRelative, editPerson, editRelationship, deleteRelationship, inspectRelationship }), [selectPerson, focusPerson, openProfile, addRelative, editPerson, editRelationship, deleteRelationship, inspectRelationship]);
+  const actions = useMemo(() => ({ selectPerson, focusPerson, openProfile, addRelative, editPerson, deletePerson, editRelationship, deleteRelationship, inspectRelationship }), [selectPerson, focusPerson, openProfile, addRelative, editPerson, deletePerson, editRelationship, deleteRelationship, inspectRelationship]);
   const catalogActions = useMemo<CatalogActions>(() => ({ editPlace: id => setDialog({ kind: 'place', id }), editEvent: (id, personId) => setDialog({ kind: 'event', id, personId }), editMedia: id => setDialog({ kind: 'media', id }), uploadMedia: (links = []) => setDialog({ kind: 'upload', links }) }), []);
   useEffect(() => {
     const listener = () => setRoute(readRoute());
@@ -121,6 +123,7 @@ function ArchiveApp({ store }: { store: ArchiveStore }) {
     if (command.type === 'savePlace' && !command.placeId && result.recordId) navigate(`/place/${encodeURIComponent(result.recordId)}`);
     if (command.type === 'saveEvent' && !command.eventId && result.recordId) navigate(`/event/${encodeURIComponent(result.recordId)}`);
     setDialog(null);
+    if (command.type === 'deletePerson') { navigate('/tree'); requestAnimationFrame(() => document.getElementById('tree-title')?.focus()); }
     if (command.type === 'updateRelationship' || command.type === 'deleteRelationship') requestAnimationFrame(() => {
       if (document.activeElement === document.body) document.querySelector<HTMLElement>(profile ? '.profile-page h1' : '#tree-title')?.focus();
     });
@@ -156,6 +159,7 @@ function ArchiveApp({ store }: { store: ArchiveStore }) {
       {settingsRoute && <Suspense fallback={<p role="status">Отварамо подешавања…</p>}><SettingsPage store={store} onBackup={() => setDialog({ kind: 'backup' })} onAbout={() => setDialog({ kind: 'about' })} /></Suspense>}
       {profileId && !profile && <p role="alert" className="route-error">Особа није пронађена. <a href="#/tree">Назад на стабло</a></p>}
     </div>
+    {dialog?.kind === 'deletePerson' && <DeletePersonDialog archive={archive} personId={dialog.personId} onSave={saveCommand} onClose={() => setDialog(null)} onReload={store.reload} />}
     {dialog?.kind === 'search' && <GlobalSearchDialog archive={archive} onCreate={() => setDialog({ kind: 'edit' })} onClose={() => setDialog(null)} onSelect={id => { selectPerson(id); setDialog(null); navigate('/tree'); }} />}
     {dialog?.kind === 'edit' && <PersonEditorDialog archive={archive} person={archive.people.find(person => person.id === dialog.personId)} onClose={() => setDialog(null)} onSave={saveCommand} onReload={store.reload} />}
     {dialog?.kind === 'relative' && <RelativeEditorDialog anchorId={dialog.personId} archive={archive} onClose={() => setDialog(null)} onSave={saveCommand} onReload={store.reload} />}

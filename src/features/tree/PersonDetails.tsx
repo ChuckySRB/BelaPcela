@@ -1,4 +1,4 @@
-import { ArrowUpRight, Crosshair, MapPin, Plus, X, ArrowLeft, ChevronRight, Pencil, Leaf } from 'lucide-react';
+import { ArrowUpRight, Crosshair, MapPin, Plus, X, ArrowLeft, ChevronRight, Pencil, Trash2, Leaf } from 'lucide-react';
 import type { FamilyArchive, Person, RelationshipRef } from '../../domain/model';
 import { lifeYears, personLabel, relatives } from '../../domain/people';
 import { Portrait } from '../../components/Portrait';
@@ -11,6 +11,7 @@ import type { ArchiveCommand } from '../../services/commands';
 import { eventHasSubject, eventLabel, formatDate } from '../../domain/events';
 import { useCatalogActions } from '../../app/CatalogContext';
 import { MediaGallery } from '../media/MediaGallery';
+import { genderLabels, type Kinship } from '../../domain/kinship';
 import { RelationshipButtons } from '../relationships/RelationshipButtons';
 
 export interface PersonActions {
@@ -19,6 +20,7 @@ export interface PersonActions {
   openProfile: (id: string) => void;
   addRelative: (id: string) => void;
   editPerson: (id: string) => void;
+  deletePerson?: (id: string) => void;
   editRelationship?: (ref: RelationshipRef) => void;
   deleteRelationship?: (ref: RelationshipRef) => void;
   inspectRelationship?: (ref: RelationshipRef) => void;
@@ -46,11 +48,11 @@ function Relations({ person, archive, actions }: PersonDetailsProps) {
     <div className="relations-list">{relations.map(({ person, label, key, relationship }) => <div className="relation-list-item" key={key}><button className="relation-row" onClick={() => actions.selectPerson(person.id)}>
       <Portrait person={person} archive={archive} className="portrait--tiny" />
       <span><strong>{personLabel(person)}</strong><small>{label}</small></span><ChevronRight size={16} />
-    </button><RelationshipButtons relationship={relationship} description={`${personLabel(person)} · ${label}`} edit={actions.editRelationship} remove={actions.deleteRelationship} /></div>)}</div>
+    </button>{relationship && <RelationshipButtons relationship={relationship} description={`${personLabel(person)} · ${label}`} edit={actions.editRelationship} remove={actions.deleteRelationship} />}</div>)}</div>
   </section>;
 }
 
-export function PersonInspector({ person, archive, actions, focused, onClose, hiddenInBranch, onReveal }: PersonDetailsProps & { focused: boolean; onClose: () => void; hiddenInBranch?: boolean; onReveal?: () => void }) {
+export function PersonInspector({ person, archive, actions, focused, onClose, hiddenInBranch, onReveal, kinship, focusName }: PersonDetailsProps & { kinship?: Kinship; focusName?: string; focused: boolean; onClose: () => void; hiddenInBranch?: boolean; onReveal?: () => void }) {
   return <aside className="inspector" aria-label="Подаци о изабраној особи">
     <div className="inspector-top"><span className="eyebrow">ЛИСТ ИЗ ПОРОДИЧНОГ АЛБУМА</span><button className="icon-button" aria-label="Затвори инспектор" onClick={onClose}><X size={18} /></button></div>
     <div className="inspector-scroll">
@@ -62,13 +64,14 @@ export function PersonInspector({ person, archive, actions, focused, onClose, hi
         {focused && <span className="focused-label"><HexBadge label="Централна особа" variant="brass"><Crosshair size={12} /></HexBadge>Централна особа стабла</span>}
       </div>
       <div className="inspector-primary-actions"><button className="button button--primary" onClick={() => actions.openProfile(person.id)}>Отвори профил <ArrowUpRight size={17} /></button><button className="icon-button button--outlined" aria-label="Фокусирај изабрану особу" title="Фокусирај (F)" onClick={() => actions.focusPerson(person.id)}><Crosshair size={18} /></button></div>
-      <Facts person={person} archive={archive} />
+      {kinship && !focused && <p className="inspector-kinship"><strong>{kinship.label}</strong><span>У односу на: {focusName}</span><small>{kinship.detail}</small></p>}
+      {person.gender && person.gender !== 'unknown' && <p className="prototype-note">Пол: {genderLabels[person.gender]}</p>}<Facts person={person} archive={archive} />
       {hiddenInBranch && <div className="callout"><span>Особа је у склопљеној грани. <button className="text-button" onClick={onReveal}>Прикажи све гране</button></span></div>}
       {person.identityNote && <p className="callout identity-note">Идентитет захтева проверу: {person.identityNote}</p>}
       {person.biography && <section className="biography-preview"><h3>Животна прича</h3><p>{person.biography.split('\n\n')[0]}</p></section>}
       <Relations person={person} archive={archive} actions={actions} />
     </div>
-    <div className="inspector-footer"><button className="button button--soft" onClick={() => actions.addRelative(person.id)}><Plus size={17} />Додај сродника</button><button className="icon-button" aria-label="Измени особу" title="Измени особу" onClick={() => actions.editPerson(person.id)}><Pencil size={17} /></button></div>
+    <div className="inspector-footer"><button className="button button--soft" onClick={() => actions.addRelative(person.id)}><Plus size={17} />Додај сродника</button><button className="icon-button" aria-label="Измени особу" title="Измени особу" onClick={() => actions.editPerson(person.id)}><Pencil size={17} /></button>{actions.deletePerson && <button className="icon-button" aria-label="Обриши особу" onClick={() => actions.deletePerson?.(person.id)}><Trash2 size={17} /></button>}</div>
   </aside>;
 }
 
@@ -84,7 +87,7 @@ export function PersonProfilePage({ person, archive, actions, onBack, onSave, on
   }, [editing]);
   return <main className="profile-page" aria-label={`Профил: ${personLabel(person)}`}>
     <button className="text-button" disabled={busy} onClick={onBack}><ArrowLeft size={17} />Назад на стабло</button>
-    <div className="profile-hero"><Portrait person={person} archive={archive} className="portrait--profile" /><div><span className="eyebrow">ПОРОДИЧНА ХРОНИКА</span><h1 tabIndex={-1}>{personLabel(person)}</h1>{person.nickname && <p className="nickname">„{person.nickname}“</p>}{lifeYears(archive, person.id) && <p className="life-years">{lifeYears(archive, person.id)}</p>}{person.occupation && <p>{person.occupation}</p>}<div className="profile-actions"><button ref={editButton} className="button button--primary" disabled={busy} onClick={() => setEditing(value => !value)}><Pencil size={16} />{editing ? 'Затвори уређивање' : 'Измени профил'}</button><button className="button button--outlined" disabled={busy} onClick={() => actions.addRelative(person.id)}><Plus size={17} />Додај сродника</button><button className="text-button" disabled={busy} onClick={() => { actions.focusPerson(person.id); onBack(); }}><Crosshair size={16} />Фокусирај у стаблу</button></div></div></div>
+    <div className="profile-hero"><Portrait person={person} archive={archive} className="portrait--profile" /><div><span className="eyebrow">ПОРОДИЧНА ХРОНИКА</span><h1 tabIndex={-1}>{personLabel(person)}</h1>{person.nickname && <p className="nickname">„{person.nickname}“</p>}{lifeYears(archive, person.id) && <p className="life-years">{lifeYears(archive, person.id)}</p>}{person.occupation && <p>{person.occupation}</p>}<div className="profile-actions"><button ref={editButton} className="button button--primary" disabled={busy} onClick={() => setEditing(value => !value)}><Pencil size={16} />{editing ? 'Затвори уређивање' : 'Измени профил'}</button><button className="button button--outlined" disabled={busy} onClick={() => actions.addRelative(person.id)}><Plus size={17} />Додај сродника</button><button className="text-button" disabled={busy} onClick={() => { actions.focusPerson(person.id); onBack(); }}><Crosshair size={16} />Фокусирај у стаблу</button>{actions.deletePerson && <button className="text-button" disabled={busy} onClick={() => actions.deletePerson?.(person.id)}><Trash2 size={16} />Обриши особу</button>}</div></div></div>
     <div className="profile-columns"><div>
       {editing ? <section className="profile-edit-section" aria-label="Уређивање профила"><h2>Уређивање профила</h2><PersonEditorForm key={person.id} person={person} archive={archive} onBusyChange={setBusy} onClose={() => setEditing(false)} onReload={onReload} onSave={async command => { await onSave(command); setEditing(false); setBusy(false); }} /></section> : <>
       {person.identityNote && <p className="callout identity-note"><strong>Идентитет захтева проверу.</strong> {person.identityNote}</p>}

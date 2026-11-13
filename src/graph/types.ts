@@ -46,5 +46,5 @@ export interface LayoutService {
   layout(projection: GraphProjection): Promise<PositionedNode[]>;
 }
 
-export const PORTRAIT_SIZE = { width: 180, height: 216 };
+export const PORTRAIT_SIZE = { width: 180, height: 244 };
 export const HUB_SIZE = { width: 44, height: 44 };

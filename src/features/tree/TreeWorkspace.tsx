@@ -12,6 +12,7 @@ import { FamilyHexHub, type FamilyFlowNode } from '../../graph/FamilyHexHub';
 import { RelationshipEdge, type RelationshipFlowEdge } from '../../graph/RelationshipEdge';
 import type { PositionedNode } from '../../graph/types';
 import { PersonInspector, type PersonActions } from './PersonDetails';
+import { kinshipFromFocus, type Kinship } from '../../domain/kinship';
 import { FamilyInspector } from './FamilyInspector';
 
 const projectionService = new GraphProjectionService();
@@ -21,7 +22,7 @@ const edgeTypes = { relationship: RelationshipEdge };
 type FlowNode = PersonFlowNode | FamilyFlowNode;
 type WorkspaceProps = { archive: FamilyArchive; ui: UiState; dispatch: (action: UiAction) => void; actions: PersonActions; active: boolean };
 
-function Canvas({ archive, ui, dispatch, actions, active }: WorkspaceProps) {
+function Canvas({ archive, ui, dispatch, actions, active, kinships }: WorkspaceProps & { kinships: Map<string, Kinship> }) {
   const flow = useReactFlow<FlowNode, RelationshipFlowEdge>();
   const canvasWidth = useStore(state => state.width);
   const canvasHeight = useStore(state => state.height);
@@ -41,7 +42,7 @@ function Canvas({ archive, ui, dispatch, actions, active }: WorkspaceProps) {
   const projection = useMemo(() => projectionService.project(archive, graphState), [archive, graphState]);
   const layoutProjection = useMemo(() => projectionService.project(archive, { ...graphState, collapsedBranches: [] }), [archive, graphState.mode, graphState.focusPersonId]);
   const viewKey = `${ui.mode}:${ui.focusPersonId}`;
-  const layoutSignature = JSON.stringify({ viewKey, nodes: layoutProjection.nodes.map(node => node.id), edges: layoutProjection.edges.map(edge => [edge.id, edge.source, edge.target]) });
+  const layoutSignature = JSON.stringify({ viewKey, nodes: layoutProjection.nodes.map(node => node.id), edges: layoutProjection.edges.filter(edge => edge.kind !== 'assertion').map(edge => [edge.id, edge.source, edge.target]) });
 
   useEffect(() => {
     let cancelled = false;
@@ -77,7 +78,7 @@ function Canvas({ archive, ui, dispatch, actions, active }: WorkspaceProps) {
     style: { pointerEvents: 'all' },
   } as FlowNode)); }, [positioned, projection, ui.focusPersonId, ui.selectedPersonId]);
   const edges = useMemo<RelationshipFlowEdge[]>(() => projection.edges.map(edge => ({
-    ...edge, type: 'relationship', data: { relation: edge },
+    ...edge, type: 'relationship', ...(edge.kind === 'assertion' ? { sourceHandle: 'kinship-source', targetHandle: 'kinship-target' } : {}), data: { relation: edge },
     ariaLabel: edge.label || 'Породична веза',
     ariaRole: 'group',
     focusable: false, selectable: false,
@@ -97,7 +98,7 @@ function Canvas({ archive, ui, dispatch, actions, active }: WorkspaceProps) {
     return () => cancelAnimationFrame(frame);
   }, [layoutVersion, flow, status, active, canvasWidth, canvasHeight]);
 
-  const graphActions = useMemo(() => ({ ...actions, archive, inspectFamily: (id: string) => dispatch({ type: 'inspect-family', groupId: id }), toggleBranch: (id: string) => dispatch({ type: 'toggle-branch', groupId: id }) }), [actions, archive, dispatch]);
+  const graphActions = useMemo(() => ({ ...actions, archive, kinships, inspectFamily: (id: string) => dispatch({ type: 'inspect-family', groupId: id }), toggleBranch: (id: string) => dispatch({ type: 'toggle-branch', groupId: id }) }), [actions, archive, kinships, dispatch]);
   const fit = () => void flow.fitView({ padding: 0.12, maxZoom: 0.88, duration: 0 });
   const openEdge = (edge: RelationshipFlowEdge) => {
     if (edge.data?.relation.groupId) dispatch({ type: 'inspect-family', groupId: edge.data.relation.groupId });
@@ -126,6 +127,7 @@ function Canvas({ archive, ui, dispatch, actions, active }: WorkspaceProps) {
 
 export function TreeWorkspace(props: WorkspaceProps) {
   const { archive, ui, dispatch, actions } = props;
+  const kinships = useMemo(() => kinshipFromFocus(archive, ui.focusPersonId), [archive, ui.focusPersonId]);
   // Inspector groups are independent of the currently filtered graph.
   const fullProjection = useMemo(() => projectionService.project(archive, { mode: 'whole', focusPersonId: ui.focusPersonId, collapsedBranches: ui.collapsedBranches }), [archive, ui.focusPersonId, ui.collapsedBranches]);
   const group = ui.inspector?.kind === 'family' ? fullProjection.groups.find(group => group.id === ui.inspector?.id) : undefined;
@@ -136,11 +138,11 @@ export function TreeWorkspace(props: WorkspaceProps) {
     <section className="tree-main" aria-labelledby="tree-title">
       <h1 id="tree-title" className="sr-only" tabIndex={-1}>Породично стабло</h1>
       <div className="tree-toolbar"><div className="mode-switch" role="group" aria-label="Режим стабла"><button aria-pressed={ui.mode === 'whole'} onClick={() => dispatch({ type: 'mode', mode: 'whole' })}><GitBranch size={16} />Цело стабло</button><button aria-pressed={ui.mode === 'focused'} onClick={() => dispatch({ type: 'mode', mode: 'focused' })}><Crosshair size={16} />Фокусирано</button></div><span className="focus-context" title={`Централна особа: ${focusName}`}><Crosshair size={14} /><span>{focusName}</span></span></div>
-      <ReactFlowProvider><Canvas {...props} /></ReactFlowProvider>
+      <ReactFlowProvider><Canvas {...props} kinships={kinships} /></ReactFlowProvider>
       {ui.collapsedBranches.length > 0 && <div className="collapsed-branches-bar"><span>Склопљене гране: {ui.collapsedBranches.length}</span><button className="text-button" onClick={() => dispatch({ type: 'expand-all' })}>Прикажи све гране</button></div>}
-      <footer className="canvas-footer"><div className="graph-legend" aria-label="Легенда веза"><span><i className="legend-line" />Родитељство</span><span><i className="legend-line legend-line--dashed" />Усвојење / друга веза</span></div><span className="canvas-hint"><MousePointer2 size={13} />Превуци за померање · точкић за увећање</span></footer>
+      <footer className="canvas-footer"><div className="graph-legend" aria-label="Легенда веза"><span><i className="legend-line" />Родитељство</span><span><i className="legend-line legend-line--dashed" />Усвојење / друга веза</span></div><span className="kinship-legend">Наглашено: директна линија и браћа/сестре · Пригушено: без утврђеног сродства / сродство преко партнера</span><span className="canvas-hint"><MousePointer2 size={13} />Превуци за померање · точкић за увећање</span></footer>
     </section>
-    {selected && <PersonInspector person={selected} archive={archive} actions={actions} hiddenInBranch={fullProjection.hiddenPersonIds.includes(selected.id)} onReveal={() => dispatch({ type: 'expand-all' })} focused={selected.id === ui.focusPersonId} onClose={() => dispatch({ type: 'close-inspector' })} />}
+    {selected && <PersonInspector kinship={kinships.get(selected.id)} focusName={focusName} person={selected} archive={archive} actions={actions} hiddenInBranch={fullProjection.hiddenPersonIds.includes(selected.id)} onReveal={() => dispatch({ type: 'expand-all' })} focused={selected.id === ui.focusPersonId} onClose={() => dispatch({ type: 'close-inspector' })} />}
     {group && <FamilyInspector group={group} archive={archive} branch={fullProjection.branches[group.id]} onToggleBranch={() => dispatch({ type: 'toggle-branch', groupId: group.id })} selectPerson={actions.selectPerson} editRelationship={actions.editRelationship} deleteRelationship={actions.deleteRelationship} onClose={() => dispatch({ type: 'close-inspector' })} />}
   </main>;
 }

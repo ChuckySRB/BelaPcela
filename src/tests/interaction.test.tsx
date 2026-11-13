@@ -6,6 +6,7 @@ import { PersonInspector } from '../features/tree/PersonDetails';
 import { GlobalSearchDialog } from '../features/people/GlobalSearchDialog';
 import { RelativeEditorDialog } from '../features/people/RelativeEditorDialog';
 import { PersonEditorDialog } from '../features/people/PersonEditorDialog';
+import { DeletePersonDialog } from '../features/people/DeletePersonDialog';
 import { demoArchive } from '../domain/fixtures';
 import { initials, lifeYears } from '../domain/people';
 import { initialUiState, uiReducer } from '../app/uiState';
@@ -70,7 +71,7 @@ describe('accessible shared components', () => {
     expect(screen.getByText(/Други родитељ није познат/)).toBeInTheDocument();
     expect(save).not.toHaveBeenCalled();
     await userEvent.click(screen.getByRole('button', { name: 'Потврди и сачувај' }));
-    expect(save).toHaveBeenCalledWith({ type: 'addRelative', anchorId: 'nikola', relationship: 'child', target: { newPerson: { name: 'Тест дете' } }, parentageKind: 'biological' });
+    expect(save).toHaveBeenCalledWith({ type: 'addRelative', anchorId: 'nikola', relationship: 'child', target: { newPerson: { name: 'Тест дете', gender: 'unknown' } }, parentageKind: 'biological' });
     expect(JSON.stringify(demoArchive)).toBe(before);
   });
 
@@ -83,5 +84,58 @@ describe('accessible shared components', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Сачувај измене' }));
     expect(screen.getByRole('alert')).toHaveTextContent('Нема слободног простора');
     expect(screen.getByRole('textbox', { name: 'Надимак' })).toHaveValue('Нови надимак');
+  });
+
+  it('suggests the sole partner for a child and allows clearing the suggestion', async () => {
+    const save = vi.fn().mockResolvedValue(undefined);
+    render(<RelativeEditorDialog anchorId="ana" archive={demoArchive} onSave={save} onClose={vi.fn()} />);
+    await userEvent.click(screen.getByRole('button', { name: /^Дете/ }));
+    const parent = screen.getByRole('combobox', { name: /Други родитељ/ });
+    expect(parent).toHaveValue('nikola');
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: /^Пол$/ }), 'female');
+    await userEvent.click(screen.getByRole('button', { name: /Прегледај везу/ }));
+    expect(screen.getByText('Други родитељ: Никола Петронић')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /^Назад$/ }));
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: /Други родитељ/ }), '');
+    await userEvent.click(screen.getByRole('button', { name: /Прегледај везу/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Потврди и сачувај' }));
+    expect(save).toHaveBeenCalledWith(expect.objectContaining({ target: { newPerson: { name: '', gender: 'female' } } }));
+    expect(save.mock.calls[0][0]).not.toHaveProperty('otherParentId');
+  });
+
+  it('does not propose a second parent without a partner and blocks redundant sibling links', async () => {
+    const save = vi.fn();
+    render(<RelativeEditorDialog anchorId="luka" archive={demoArchive} onSave={save} onClose={vi.fn()} />);
+    await userEvent.click(screen.getByRole('button', { name: /^Дете/ }));
+    expect(screen.getByRole('combobox', { name: /Други родитељ/ })).toHaveValue('');
+    await userEvent.click(screen.getByRole('button', { name: 'Врста везе' }));
+    await userEvent.click(screen.getByRole('button', { name: /^Брат \/ сестра/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Постојећа особа' }));
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Особа за повезивање' }), 'sara');
+    await userEvent.click(screen.getByRole('button', { name: /Прегледај везу/ }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Сродство већ произлази');
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it('requires a fresh person-deletion acknowledgement when the reviewed impact changes', async () => {
+    const save = vi.fn().mockRejectedValue(new Error('Особа је промењена.'));
+    const props = { personId: 'nikola', onSave: save, onClose: vi.fn(), onReload: vi.fn().mockResolvedValue(undefined) };
+    const { rerender } = render(<DeletePersonDialog archive={demoArchive} {...props} />);
+    const confirm = screen.getByRole('button', { name: 'Потврди брисање особе' });
+    expect(confirm).toBeDisabled();
+    await userEvent.click(screen.getByRole('checkbox'));
+    expect(confirm).toBeEnabled();
+    const changed = structuredClone(demoArchive);
+    changed.people.find(p => p.id === 'nikola')!.name = 'Ново име';
+    rerender(<DeletePersonDialog archive={changed} {...props} />);
+    expect(confirm).toBeDisabled();
+    expect(screen.getByRole('checkbox')).not.toBeChecked();
+    await userEvent.click(screen.getByRole('checkbox'));
+    await userEvent.click(confirm);
+    expect(screen.getByRole('alert')).toHaveTextContent('Особа је промењена.');
+    expect(save).toHaveBeenCalledOnce();
+    await userEvent.click(screen.getByRole('button', { name: 'Освежи збирку и поново прегледај' }));
+    expect(props.onReload).toHaveBeenCalledOnce();
+    expect(confirm).toBeDisabled();
   });
 });

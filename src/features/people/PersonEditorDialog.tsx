@@ -5,6 +5,7 @@ import type { FamilyArchive, Person } from '../../domain/model';
 import type { ArchiveCommand } from '../../services/commands';
 import type { PersonDetails } from '../../domain/validation';
 import { ProfileCollectionsEditor, collectionChanges, collectionDraft, type ProfileCollectionsDraft } from './ProfileCollectionsEditor';
+import { genderLabels } from '../../domain/kinship';
 import { eventHasSubject } from '../../domain/events';
 
 type Field = 'name' | 'nickname' | 'occupation' | 'biography' | 'birthYear' | 'deathYear' | 'maidenName' | 'identityNote';
@@ -32,6 +33,8 @@ export function PersonEditorForm({ person, archive, onClose, onSave, onReload, o
     deathYear: String(archive.events.find(event => eventHasSubject(event, person?.id) && event.type === 'death')?.date?.year ?? ''),
     maidenName: person?.maidenName || '', identityNote: person?.identityNote || '',
   }));
+  const [gender, setGender] = useState<Person['gender']>(person?.gender || 'unknown');
+  const initialGender = useRef(gender);
   const initialDraft = useRef(draft);
   const [approximate, setApproximate] = useState(() => ({ birth: !!archive.events.find(event => eventHasSubject(event, person?.id) && event.type === 'birth')?.date?.approximate, death: !!archive.events.find(event => eventHasSubject(event, person?.id) && event.type === 'death')?.date?.approximate }));
   const initialApproximate = useRef(approximate);
@@ -49,7 +52,7 @@ export function PersonEditorForm({ person, archive, onClose, onSave, onReload, o
     const normalized = collectionChanges(collections);
     const changedCollections = Object.fromEntries(Object.entries(normalized).filter(([key, value]) => JSON.stringify(value) !== JSON.stringify(initialCollections.current[key as keyof typeof normalized])));
     const portraitChange = portraitId !== initialPortrait.current ? { preferredMediaId: portraitId || undefined } : {};
-    const changes: PersonDetails = { ...Object.fromEntries(Object.entries(details).filter(([key, value]) => value !== initialDraft.current[key as Field])), ...changedCollections, ...portraitChange };
+    const changes: PersonDetails = { ...(gender !== initialGender.current ? { gender } : {}), ...Object.fromEntries(Object.entries(details).filter(([key, value]) => value !== initialDraft.current[key as Field])), ...changedCollections, ...portraitChange };
     const years = {
       ...(birthYear !== initialDraft.current.birthYear ? { birthYear: birthYear === '' ? null : Number(birthYear) } : {}),
       ...(deathYear !== initialDraft.current.deathYear ? { deathYear: deathYear === '' ? null : Number(deathYear) } : {}),
@@ -59,13 +62,13 @@ export function PersonEditorForm({ person, archive, onClose, onSave, onReload, o
     try {
       await onSave(person
         ? { type: 'updatePerson', personId: person.id, changes, ...years }
-        : { type: 'createPerson', person: { ...details, ...normalized, ...portraitChange }, ...years });
+        : { type: 'createPerson', person: { ...details, gender, ...normalized, ...portraitChange }, ...years });
     } catch (cause) { setError((cause as Error).message); setBusy(false); onBusyChange?.(false); }
   };
   return <div className="person-editor">
     <p className="dialog-intro">Сви подаци су необавезни. Измене се чувају у овом прегледачу када их потврдите.</p>
     <form ref={form} className="editor-form" onSubmit={event => { event.preventDefault(); void submit(); }}>
-      <fieldset disabled={busy}>
+      <fieldset disabled={busy}><label className="editor-field">Пол<select value={gender} onChange={event => setGender(event.target.value as Person['gender'])}>{Object.entries(genderLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
         {fields.filter(field => active.includes(field.key)).map(field => <div className="editor-field" key={field.key}>
           <div className="field-heading"><label htmlFor={`person-${field.key}`}>{field.label}</label>{field.key !== 'name' && <button type="button" className="icon-button" aria-label={`Уклони поље: ${field.label}`} onClick={() => { setDraft({ ...draft, [field.key]: '' }); setActive(active.filter(key => key !== field.key)); }}><X size={15} /></button>}</div>
           {field.kind === 'textarea'

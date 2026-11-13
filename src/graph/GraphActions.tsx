@@ -1,8 +1,10 @@
+import type { Kinship } from '../domain/kinship';
 import { createContext, useContext } from 'react';
 import type { FamilyArchive, RelationshipRef } from '../domain/model';
 
 export interface GraphActions {
   archive: FamilyArchive;
+  kinships?: Map<string, Kinship>;
   selectPerson: (id: string) => void;
   focusPerson: (id: string) => void;
   openProfile: (id: string) => void;

@@ -83,7 +83,7 @@ kbd { font: 11px var(--bp-font-body); border: 1px solid var(--bp-border); border
 .hex-badge--brass { color: var(--bp-forest-deep); }
 .hex-badge--brass > svg { fill: var(--bp-brass-light); stroke: var(--bp-brass); }
 .hex-badge--muted > svg { fill: var(--bp-parchment); }
-.person-node { display: flex; align-items: center; flex-direction: column; position: relative; width: 180px; height: 216px; padding: 13px 12px 10px; background: var(--bp-card); border: 1px solid var(--bp-border); border-radius: 5px; box-shadow: var(--bp-shadow-card); }
+.person-node { display: flex; align-items: center; flex-direction: column; position: relative; width: 180px; height: 244px; padding: 13px 12px 10px; background: var(--bp-card); border: 1px solid var(--bp-border); border-radius: 5px; box-shadow: var(--bp-shadow-card); }
 .person-node.is-selected { border-color: var(--bp-forest); box-shadow: 0 0 0 2px var(--bp-forest), 0 5px 18px #244b3a19; }
 .person-node:hover { border-color: var(--bp-sage); }
 .person-node:focus-visible { box-shadow: var(--bp-focus-ring); outline: 0; }
@@ -458,3 +458,23 @@ kbd { font: 11px var(--bp-font-body); border: 1px solid var(--bp-border); border
 @media (max-width: 750px) { .detail-columns { grid-template-columns: 1fr; gap: 20px; } .catalog-heading { flex-wrap: wrap; gap: 16px; } .catalog-filters { flex-wrap: wrap; } .catalog-filters .editor-field { min-width: 180px; } .catalog-page { padding-top: 20px; } }
 @media (max-width: 600px) { .profile-edit-section { padding: 16px; } .profile-hero { flex-wrap: wrap; } .profile-hero > div:last-child { flex: 1; min-width: 160px; } .profile-actions { margin-top: 16px; gap: 8px; } .life-timeline li { gap: 12px; padding-left: 18px; } .collection-item { padding: 10px; } }
 @media (max-width: 430px) { .backup-button { display: none; } .banner-description { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } .storage-error { flex-direction: column; gap: 0; align-items: start; } }
+
+/* Family orientation is a view of recorded data, independent of selection. */
+:root { --bp-male-card: #e8f0f1; --bp-female-card: #f4e7e5; --bp-male-accent: #446d80; --bp-female-accent: #995665; }
+:root[data-theme='dark'] { --bp-male-card: #203b45; --bp-female-card: #453139; --bp-male-accent: #8ebbd0; --bp-female-accent: #d5a0ad; }
+.person-node[data-gender='male'] { background: var(--bp-male-card); border-top: 4px solid var(--bp-male-accent); }
+.person-node[data-gender='female'] { background: var(--bp-female-card); border-top: 4px solid var(--bp-female-accent); }
+.person-node[data-kinship='direct'], .person-node[data-kinship='self'] { box-shadow: 0 0 0 2px var(--bp-forest), var(--bp-shadow-card); }
+.person-node[data-kinship='unrelated'], .person-node[data-kinship='affinal'] { filter: saturate(.10); opacity: .9; }
+.person-node.is-selected, .person-node:focus-visible, .person-node:hover { opacity: 1; filter: none; }
+.person-node.is-selected { box-shadow: 0 0 0 3px var(--bp-forest), var(--bp-shadow-card); }
+.person-kinship-label { font-size: 12px; line-height: 1.3; margin-top: 5px; max-width: 100%; text-align: center; color: var(--bp-forest); }
+.person-node[data-detail='far'] .person-kinship-label { display: none; }
+.person-node[data-detail='far'][data-gender='male'] .portrait { border: 4px solid var(--bp-male-accent); }
+.person-node[data-detail='far'][data-gender='female'] .portrait { border: 4px solid var(--bp-female-accent); }
+.person-node[data-detail='far'][data-kinship='direct'] { box-shadow: 0 0 0 2px var(--bp-forest); }
+.kinship-legend { font-size: 11px; color: var(--bp-text-muted); max-width: 400px; }
+.canvas-footer { flex-wrap: wrap; gap: 8px; }
+.inspector-kinship { display: grid; gap: 5px; padding: 14px; background: var(--bp-paper); border-left: 3px solid var(--bp-forest); line-height: 1.5; }
+.inspector-kinship span, .inspector-kinship small { font-size: 13px; color: var(--bp-text-muted); }
+@media (max-width: 600px) { .kinship-legend { font-size: 10px; } }

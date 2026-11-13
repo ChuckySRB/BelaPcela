@@ -87,7 +87,7 @@ export class GraphProjectionService {
       });
     }
     archive.kinshipAssertions.forEach(assertion => {
-      if (/^(Брат|Сестра|Полубрат|Полусестра)/i.test(assertion.label) && sharedParents(archive, ...assertion.personIds).length) return;
+      if (/^(Брат|Сестра|Брат\s*\/\s*сестра|Полубрат|Полусестра|Полубрат\s*\/\s*полусестра)$/iu.test(assertion.label) && sharedParents(archive, ...assertion.personIds).length) return;
       if (assertion.personIds.every(id => visible.has(id))) edges.push({
         id: `assertion:${assertion.id}`, source: `person:${assertion.personIds[0]}`, target: `person:${assertion.personIds[1]}`,
         kind: 'assertion', label: assertion.label, relationshipIds: [assertion.id],
