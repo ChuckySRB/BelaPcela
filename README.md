@@ -14,9 +14,9 @@ The app runs in your browser. Family data and original files stay in that browse
 
 ## What you can do
 
-- **Explore your family:** pan and zoom, search people, focus on a connected family, collapse descendants and open full profiles while preserving your tree viewpoint.
-- **Build a chronicle:** optional names, aliases, occupations, biography, contacts, custom facts, approximate dates and life events. Empty sections stay out of the reading view.
-- **Record relationships accurately:** biological, adoptive and other parentage; multiple partnerships; direct kinship assertions. Add, edit, review and delete relationships with undo/redo. Unknown parents remain unknown; parenthood never implies marriage.
+- **Explore your family:** pan and zoom, search people, choose a reference person, see Serbian kinship labels and a highlighted direct family line, collapse descendants and open full profiles while preserving your tree viewpoint.
+- **Build a chronicle:** optional names, gender with distinct card colors, aliases, occupations, biography, contacts, custom facts, approximate dates and life events. Empty sections stay out of the reading view.
+- **Record relationships accurately:** biological, adoptive and other parentage; multiple partnerships; direct kinship assertions. Add, edit, review and delete relationships with undo/redo. Full/half siblings derive from recorded shared parents. A sole partner is suggested as the second parent of a new child, with review before saving. Parenthood never implies marriage.
 - **Connect events and places:** reusable locations, historical names, coordinates, participants and roles, date precision and periods. The coordinate picker works offline.
 - **Preserve original keepsakes:** photographs, PDF/text documents, audio and video; captions, tags, galleries and preferred portraits. One file can link to several people, events or places.
 - **Manage collections:** start an empty family, keep several independent collections, switch between them, and import a reviewed ZIP or data-only JSON copy.
@@ -72,7 +72,7 @@ This runs unit/component tests, verifies license notices, checks TypeScript and 
 
 БелаПчела is intended for personal family collections. Browser storage and backup transfers have finite limits: 25 MiB per original file, 250 MiB per ZIP and 2,000 originals per backup. Graph testing includes collections with 1,200 people; complex networks can take longer to arrange.
 
-V1 supports relationship deletion. Deleting people, events, places, media or whole collections is not yet available. A dedicated source/evidence editor, GEDCOM exchange, online map tiles/geocoding, photo annotations, collaboration and automatic synchronization are outside this release. Existing source records survive compatible archive transfers.
+People and relationships can be deleted after reviewing the effects, with session undo. Original files and other people are preserved. Deleting events, places, media or whole collections is not yet available. A dedicated source/evidence editor, GEDCOM exchange, online map tiles/geocoding, photo annotations, collaboration and automatic synchronization are outside this release. Existing source records survive compatible archive transfers.
 
 The UI is Serbian Cyrillic; there is no language switch. Mobile testing uses Chromium emulation, with editing primarily designed for desktop. See [known limitations](docs/DEVELOPMENT.md#known-limitations) for technical details.
 

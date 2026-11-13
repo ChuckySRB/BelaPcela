@@ -1,5 +1,18 @@
 # Release notes
 
+## 1.1.0 — 2026-11-13
+
+- Optional gender, editable on people and new relatives, with distinct card colors in both themes.
+- Serbian kinship labels relative to the focused person, highlighted ancestors/descendants/siblings, and muted in-laws or people without a recorded relationship.
+- Full/half siblings derived from shared parents; lateral assertions no longer change generation placement.
+- A sole recorded partner is suggested as the second parent when adding a child, with editable review.
+- Reviewed person deletion from the inspector/profile, preserving other people and original files, with transaction-safe undo/redo and stale-confirmation protection.
+- Tests for kinship, gender transfer/migration, partner suggestions, deletion cleanup/rollback, and optional private-tree desktop/mobile checks without a listening server.
+
+### Compatibility
+
+Normalized schema **4**, IndexedDB database version **5**, portable archive format **1**. Existing local collections migrate without assuming gender. Backups with schemas 1–3 remain importable. Gender and missing ancestry can be corrected at any time; labels describe recorded parentage and use descriptive fallbacks for distant or uncertain connections.
+
 ## 1.0.0 — 2026-11-03
 
 First release of БелаПчела, a private, offline family museum in Serbian Cyrillic.

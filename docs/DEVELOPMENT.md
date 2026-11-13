@@ -32,11 +32,11 @@ npm run build
 npm run test:offline
 ```
 
-For a browser check without a listening server, build and run `npm run test:static`. Playwright fulfills requests to a synthetic HTTPS origin directly from `dist/`, in a disposable browser context. It writes screenshots under `test-results/static-smoke/`. This smoke check blocks service workers; the dedicated offline suite covers their real lifecycle and cache/update behavior.
+For a browser check without a listening server, build and run `npm run test:static`. Playwright fulfills requests to a synthetic HTTPS origin directly from `dist/`, in a disposable browser context. It writes screenshots under `test-results/static-smoke/`. Set `FAMILY_ARCHIVE_TEST_PATH` to an optional local data-only JSON copy to also exercise gender colors, kinship focus, child creation, deletion/undo and light/dark accessibility with that collection. This uses a disposable context and writes only ignored local screenshots; never commit the copy or its screenshots. This smoke check blocks service workers; the dedicated offline suite covers their real lifecycle and cache/update behavior.
 
 On a Linux test runner, `npx playwright install --with-deps chromium` can install required browser system libraries. To select a different installed Chromium channel, set `PLAYWRIGHT_CHANNEL=msedge` or `chrome` using your shell's environment syntax. Mobile cases emulate an iPhone-sized Chromium browser; they do not run Safari.
 
-Tests use invented records in isolated browser profiles/databases. Never point automation at a profile with a real family archive. Screenshots and failure traces go to ignored `test-results/` and `test-results-offline/` folders.
+Default tests use invented records in isolated browser profiles/databases. Never point automation at a profile with a real family archive. Screenshots and failure traces go to ignored `test-results/` and `test-results-offline/` folders.
 
 ## Continuous checks
 
@@ -66,17 +66,26 @@ React and TypeScript own the application UI, React Flow renders a projected grap
 ## Data and command rules
 
 - People, relationships, events, places, sources and media metadata use stable IDs. Original Blobs live separately from normalized records. Shared links reference the same record/file.
-- Person details remain optional. Date/place facts derive from shared events. Parentage, partnership and direct kinship are independent, explicit facts. Do not infer a marriage, parent or sibling from an unrelated link.
+- Person details remain optional. Date/place facts derive from shared events. Parentage, partnership and direct kinship are independent, explicit facts. Do not infer a marriage or parent from another link. Derive sibling labels from shared parents; do not persist them as duplicate assertions. Child creation may propose a sole partner as second parent, but the user reviews or clears that choice before saving.
 - Mutations use `ArchiveCommand` and `CommandDispatcher`. `ArchiveRepository.commit` validates and persists a whole transaction, with expected collection ID/revision and rollback on any failure. Save indicators follow transaction completion.
-- Relationship confirmations also carry a reviewed-record fingerprint. A refreshed changed record must be reviewed again; deletion acknowledgement must reset. Failed forms retain drafts.
+- Person deletion removes the person, incident relationships, subject birth/death events and references from shared events/media. All original files and other people remain. Its review fingerprint covers every affected record; delete, undo and redo are transactional.
+- Person-deletion and relationship confirmations also carry a reviewed-record fingerprint. A refreshed changed record must be reviewed again; deletion acknowledgement must reset. Failed forms retain drafts.
 - Undo/redo retains at most 50 session commands. Original Blobs may outlive undone metadata for redo. Import, new/switch collection and explicit refresh reset history; committed records persist.
 - Selection, focus, branch collapse and viewport are independent UI state. Scalar edits should not rerun layout. Structural edits preserve the selected/focused screen anchor where possible. Profile navigation keeps the graph mounted.
 
 ### Compatibility and migrations
 
-Normalized schema **3**, IndexedDB database version **4**, portable archive format **1**. See [archive format](../ARCHIVE_FORMAT.md) for the wire format and strict limits. Keep ASCII database names, cache keys and the `BelaPcela` archive marker stable even though public branding is Cyrillic.
+Normalized schema **4**, IndexedDB database version **5**, portable archive format **1**. See [archive format](../ARCHIVE_FORMAT.md) for the wire format and strict limits. Keep ASCII database names, cache keys and the `BelaPcela` archive marker stable even though public branding is Cyrillic.
 
 Any future schema change needs an explicit migration and tests preserving optional fields, IDs, timestamps, ordering, references and original bytes. Unknown future schemas must fail without overwriting data. A graph/UI change alone does not justify a schema bump.
+
+### Kinship projection
+
+`kinshipFromFocus` uses iterative shortest paths to recorded common ancestors. Ancestors, descendants and siblings form the highlighted line; collateral relatives keep their color, while in-laws and people with no recorded relation are muted. Direct partners are not muted. Selection does not change the reference person. Kinship labels are derived view data, never stored as facts.
+
+Two shared biological parents give a full-sibling label; one gives a half-sibling label with an incomplete-parentage caveat. Adoptive/other links are explicitly marked as family parentage. Conventional Serbian names cover close ancestry, cousins, uncles/aunts, nephews/nieces and common in-laws. More distant ancestry uses generation counts, and other collateral relations use path-length degrees with details in the inspector. These describe recorded graph paths, not legal findings. Manual kinship without parents remains an assertion; it cannot establish an inferred ancestry for other people.
+
+Terminology follows [Српски сроднички изрази](https://sr.wikipedia.org/wiki/Српски_сроднички_изрази), using descriptive fallbacks where gender or a unique conventional term is unavailable. Lateral assertions are excluded from generation layout, and redundant sibling overlays are suppressed while the canonical record stays editable.
 
 ### Offline assets
 
@@ -94,7 +103,7 @@ The brand seal is a repository-native SVG; install icons can be regenerated with
 - Large graphs use visible-element rendering. Safe forests over 250 nodes use ELK's tree strategy; complex multi-parent networks retain layered layout and may take longer. Scale coverage includes 10/100/500/1,200 people and a 1,000-generation traversal, not an unlimited performance guarantee.
 - Chromium can report a nonfatal ResizeObserver delivery warning during a large initial fit. Do not globally suppress real UI errors to hide it.
 - Transfers are bounded in-memory operations, not a streaming archive system. Browser quotas vary. Undo-related Blob garbage collection is deferred.
-- Source editing, deletion of nonrelationship records/collections, GEDCOM, photo annotations and online maps are outside v1. The current person picker searches all people and pages results; a sortable directory is deferred.
+- Source editing, deletion of events/places/media/collections, GEDCOM, photo annotations and online maps are outside v1. The current person picker searches all people and pages results; a sortable directory is deferred.
 - Accessibility checks and Chromium emulation complement but do not replace real Safari/iOS and assistive-technology testing.
 
 For a later self-hosting session, use the [server handoff](SERVER_HANDOFF.md). Build/test scripts do not deploy anything.

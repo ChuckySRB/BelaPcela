@@ -2,6 +2,7 @@ import { chromium, devices, expect } from '@playwright/test';
 import { readFile, mkdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { checkFamily } from './family-smoke.mjs';
 
 // Fulfill every app request directly from dist: no HTTP server or external traffic.
 // Service workers are blocked here; the dedicated offline suite tests their lifecycle.
@@ -48,6 +49,14 @@ try {
       await page.getByRole('button', { name: 'Сачувај измене', exact: true }).click();
       await expect(page.locator('.person-node')).toHaveCount(1);
       await page.reload(); await expect(page.locator('.person-node')).toHaveCount(1);
+      await page.locator('.person-node').click();
+      await page.getByRole('button', { name: 'Отвори профил', exact: true }).click();
+      await page.getByRole('button', { name: 'Обриши особу', exact: true }).click();
+      await page.getByRole('dialog').getByRole('checkbox').check();
+      await page.getByRole('button', { name: 'Потврди брисање особе' }).click();
+      await expect(page.getByRole('heading', { name: 'Почните своју породичну причу' })).toBeVisible();
+      await page.keyboard.press('Control+z');
+      await expect(page.locator('.person-node')).toHaveCount(1);
       await page.getByRole('button', { name: 'Подешавања', exact: true }).click();
       await page.getByLabel('Сачуване збирке').selectOption('demo-petronic');
       await page.getByRole('button', { name: 'Отвори изабрану збирку' }).click();
@@ -57,6 +66,8 @@ try {
       await expect(page.getByRole('dialog', { name: 'О БелаПчели' })).toBeVisible();
       await expect(page.getByText(`ВЕРЗИЈА ${version}`)).toBeVisible();
       await page.screenshot({ path: path.join(screenshots, 'about.png') });
+      await page.keyboard.press('Escape');
+      if (process.env.FAMILY_ARCHIVE_TEST_PATH) await checkFamily(page, process.env.FAMILY_ARCHIVE_TEST_PATH, screenshots);
       expect(errors).toEqual([]);
       process.stdout.write(`${name}: production tree, theme, empty collection, first person, reload, collection switch and About passed.\n`);
     } finally { await context.close(); }

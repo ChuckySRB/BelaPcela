@@ -1,7 +1,7 @@
 {
   "name": "belapcela",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "БелаПчела — a private, offline family tree and family archive in Serbian Cyrillic.",
   "license": "MIT",
   "repository": { "type": "git", "url": "https://github.com/ChuckySRB/BelaPcela.git" },

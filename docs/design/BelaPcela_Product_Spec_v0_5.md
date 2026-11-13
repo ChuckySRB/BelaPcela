@@ -96,7 +96,7 @@ With client-side routing, use a strategy that remains reliable on static/offline
 
 ## 3. Portrait person node design
 
-**Base size:** approximately 172-184px wide and 190-215px high. Portrait area about 110-122px wide with 4:5 crop; person name wraps up to two lines; dates on a distinct muted line. Vertical card with subtle off-white paper, fine tan border, optional small brass divider, mild shadow. No occupation/location/phone in the base node; don't show placeholder `?–?` when dates are missing. When photo missing show textured monogram with initials, not a gender-assuming generic portrait. Photos must have natural cropping and accessible alternate text.
+**Base size:** approximately 172-184px wide and approximately 244px high (including the kinship label). Portrait area about 110-122px wide with 4:5 crop; person name wraps up to two lines; dates on a distinct muted line. Vertical card with subtle off-white paper, fine tan border, optional small brass divider, mild shadow. No occupation/location/phone in the base node; don't show placeholder `?–?` when dates are missing. When photo missing show textured monogram with initials, not a gender-assuming generic portrait. Photos must have natural cropping and accessible alternate text.
 
 **States:** normal, hovered, selected (forest green outline), focused (small brass hex marker), keyboard focus, collapsed-branch summary, duplicate visual reference (explicitly marked, same underlying person ID), potentially unverified identity (small indicator and accessible textual explanation).
 
@@ -128,6 +128,14 @@ Show all records/components within the chosen archive, including disconnected pe
 
 When person P is focused, show all connected generations with **no depth cap**. Selection is separate from focus. Layout may change for a new focus, but no genealogical fact or unrelated node is discarded. User-collapsed branches remain collapsed; a collapsed branch badge shows hidden count. Large graphs use level of detail, virtualization, incremental rendering as appropriate. Avoid a hard-coded maximum of 2 or 3 generations.
 
+### Family orientation (2026-11-13)
+
+- Calculate Serbian kinship labels relative to the focused person, independently of selection. Highlight direct ancestors, descendants and siblings, including their connecting lines. Keep collateral relatives colored, mute in-laws and people without a recorded relation, and keep the direct partner clear.
+- Derive full/half sibling labels from two/one shared biological parents; explain incomplete parentage and adoption/other parentage. Do not duplicate a derived sibling relation with an assertion. Existing redundant assertions remain editable but their overlay is suppressed.
+- Lateral assertions never enter the generation layout. Use conventional close-kin terms and descriptive generation/path counts for distant or uncertain relationships, with details in the inspector.
+- Optional gender is editable, persisted and exported; missing values are not automatically guessed in general app use.
+- Person deletion requires a review of affected records. Remove incident relationships, subject birth/death events and the person's references from shared records; retain other people and all original media. Support atomic undo/redo and stale-review protection.
+
 ### Graph interactions
 
 - Drag canvas to pan, wheel/pinch to zoom, keyboard navigation where feasible.
@@ -143,13 +151,13 @@ When person P is focused, show all connected generations with **no depth cap**. 
 
 ### Flow of adding a relative
 
-Select card -> `+` -> relationship type (`Родитељ`, `Дете`, `Партнер`, `Брат/сестра`, or custom/other) -> create new person OR search and link existing person -> minimal optional details -> confirm. For a child, allow other known parent selection but **never assume** current spouse is the other parent. Prevent self-ancestry cycles; warn about ambiguous/doubtful relationships; do not make unrequested guesses.
+Select card -> `+` -> relationship type (`Родитељ`, `Дете`, `Партнер`, `Брат/сестра`, or custom/other) -> create new person OR search and link existing person -> minimal optional details -> confirm. For a child, suggest the sole recorded partner as the second parent, with a visible explanation and an editable/clearable selection before review. With zero or multiple partners, require a manual choice. This preference was updated after playtesting on 2026-11-13; a suggestion alone does not save a parentage fact. Prevent self-ancestry cycles; warn about ambiguous/doubtful relationships; do not make unrequested guesses.
 
 ## 5. Profile design: a page in a family chronicle
 
 ### Layer 1: card
 
-Vertical portrait node with name and dates only.
+Vertical portrait node with name, kinship relative to the focus, and dates. Optional gender uses distinct theme-aware card colors; unknown gender stays neutral.
 
 ### Layer 2: hover / inspector
 

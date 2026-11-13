@@ -7,7 +7,7 @@ This note describes the application artifact and requirements for a later Linux 
 - Use Node.js 24 and the committed lockfile. `npm ci` followed by `npm run check` creates `dist/` and starts no server.
 - Serve the **complete contents of `dist/`** as static files. It includes `index.html`, hashed JS/CSS and worker assets, bundled fonts, `sw.js`, the web manifest, icons and license notices.
 - There is no application backend, database service, API key, environment file or family-data upload endpoint. Node is needed for building and tests, not for executing the finished static app.
-- The checked-in `dist/` folder is intentionally ignored; build it from the selected commit on the destination. Package version is 1.0.0. No GitHub release/tag or hosting publication is implied by that version.
+- The checked-in `dist/` folder is intentionally ignored; build it from the selected commit on the destination. Package version is 1.1.0. No GitHub release/tag or hosting publication is implied by that version.
 
 ## Requirements for the later hosting session
 
