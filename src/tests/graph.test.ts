@@ -111,6 +111,42 @@ describe('genealogy projection', () => {
 });
 
 describe('generation tree layout', () => {
+  it('aligns linked co-parents across branches with different numbers of recorded ancestors', () => {
+    const archive: FamilyArchive = { ...demoArchive,
+      people: ['great-grandparent', 'grandparent', 'parent', 'other-grandparent', 'other-parent', 'sibling', 'child'].map(id => ({ id })),
+      parentChildRelationships: [
+        ['great-grandparent', 'grandparent'], ['grandparent', 'parent'],
+        ['other-grandparent', 'other-parent'], ['other-grandparent', 'sibling'],
+        ['parent', 'child'], ['other-parent', 'child'],
+      ].map(([parentId, childId], i) => ({ id: `rel${i}`, parentId, childId, kind: 'biological' })),
+      partnerships: [], kinshipAssertions: [],
+    };
+    const { nodes } = familyTreeLayout(service.project(archive, whole));
+    const y = (id: string) => nodes.find(node => node.id === `person:${id}`)!.y;
+    const otherParent = nodes.filter(node => node.personId === 'other-parent');
+    expect(otherParent).toHaveLength(2);
+    expect(otherParent.map(node => node.y)).toEqual([y('parent'), y('parent')]);
+    expect(y('sibling')).toBe(y('parent'));
+    expect(y('grandparent')).toBe(y('other-grandparent'));
+    expect(y('child') - y('parent')).toBe(y('parent') - y('grandparent'));
+  });
+
+  it('keeps parentage downward when recorded paths require incompatible generation rows', () => {
+    const archive: FamilyArchive = { ...demoArchive,
+      people: ['a', 'b', 'c'].map(id => ({ id })),
+      parentChildRelationships: [['a', 'b'], ['b', 'c'], ['a', 'c']].map(([parentId, childId], i) => ({ id: `rel${i}`, parentId, childId, kind: 'biological' })),
+      partnerships: [], kinshipAssertions: [],
+    };
+    const projection = service.project(archive, whole);
+    const { nodes, parentCards } = familyTreeLayout(projection);
+    const positions = new Map(nodes.map(node => [node.id, node.y]));
+    const group = projection.groups.find(group => group.childIds.includes('c'))!;
+    const parents = Object.values(parentCards[group.id]).map(id => positions.get(id)!);
+    expect(parents[0]).toBe(parents[1]);
+    expect(positions.get('person:a')).toBeLessThan(positions.get('person:b')!);
+    expect(positions.get('person:b')).toBeLessThan(positions.get('person:c')!);
+  });
+
   it('keeps each set of parents together and puts their children in the next row', () => {
     const projection = service.project(demoArchive, whole);
     const { nodes, parentCards } = familyTreeLayout(projection);

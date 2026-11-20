@@ -1,4 +1,4 @@
-import { HUB_SIZE, PORTRAIT_SIZE, type FamilyTreeLayout, type GraphProjection, type PositionedNode } from './types';
+import { HUB_SIZE, PORTRAIT_SIZE, type FamilyGroup, type FamilyTreeLayout, type GraphProjection, type PositionedNode } from './types';
 
 const CARD_GAP = 24;
 const BRANCH_GAP = 52;
@@ -17,6 +17,55 @@ interface FamilyPlacement {
   parents: PositionedNode[];
   children: { id: string; x: number }[];
   center: number;
+}
+
+/** Propagate signed generation offsets across households, including across roots.
+ * Parents share the family's row and children are one row below it. */
+function generationRows(people: ReadonlyMap<string, { id: string }>, families: FamilyGroup[], depth: Map<string, number>) {
+  const adjacency = new Map<string, { id: string; offset: number }[]>();
+  function connect(person: string, family: string, offset: number) {
+    const from = adjacency.get(person) ?? [];
+    const to = adjacency.get(family) ?? [];
+    from.push({ id: family, offset: -offset });
+    to.push({ id: person, offset });
+    adjacency.set(person, from);
+    adjacency.set(family, to);
+  }
+  for (const group of families) {
+    for (const id of group.parentIds) connect(people.get(id)!.id, group.id, 0);
+    for (const id of group.childIds) {
+      const child = people.get(id);
+      if (child) connect(child.id, group.id, 1);
+    }
+  }
+  const offsets = new Map<string, number>();
+  const rows = new Map<string, number>();
+  for (const { id } of people.values()) {
+    if (offsets.has(id)) continue;
+    const component = [id];
+    offsets.set(id, 0);
+    let earliest = 0;
+    let consistent = true;
+    for (let i = 0; i < component.length; i++) {
+      const current = offsets.get(component[i])!;
+      for (const neighbor of adjacency.get(component[i]) ?? []) {
+        const expected = current + neighbor.offset;
+        const previous = offsets.get(neighbor.id);
+        if (previous === undefined) {
+          offsets.set(neighbor.id, expected);
+          component.push(neighbor.id);
+          earliest = Math.min(earliest, expected);
+        } else if (previous !== expected) consistent = false;
+      }
+    }
+    // A person can be related by paths of different lengths. When exact rows
+    // disagree, keep that component's local parent-above-child tree layout.
+    for (const cardId of component) if (cardId.startsWith('person:')) {
+      const personId = cardId.slice(7);
+      rows.set(personId, consistent ? offsets.get(cardId)! - earliest : depth.get(personId) ?? 0);
+    }
+  }
+  return rows;
 }
 
 /** Build a forest of family units. Each child has one incoming unit, which is
@@ -52,6 +101,7 @@ export function familyTreeLayout(projection: GraphProjection): FamilyTreeLayout 
     }
   }
   if (topological.length !== people.size) throw new Error('Parentage must be acyclic.');
+  const rows = generationRows(people, families, depth);
 
   const byOwner = new Map<string, typeof families>();
   const absorbed = new Set<string>();
@@ -115,19 +165,19 @@ export function familyTreeLayout(projection: GraphProjection): FamilyTreeLayout 
     plans.set(id, plan);
   }
 
-  const pending: { id: string; x: number; row: number }[] = [];
+  const pending: { id: string; x: number }[] = [];
   let right = 0;
   // Put isolated cards after the populated branches so they do not split the tree.
   const roots = topological.filter(id => !depth.has(id) && !absorbed.has(id));
   roots.sort((a, b) => Number(!byOwner.has(a)) - Number(!byOwner.has(b)));
   for (const id of roots) {
-    pending.push({ id, x: right, row: 0 });
+    pending.push({ id, x: right });
     right += plans.get(id)!.width + ROOT_GAP;
   }
   const nodes: PositionedNode[] = [];
   for (let i = 0; i < pending.length; i++) {
-    const { id, x, row } = pending[i];
-    const y = row * ROW;
+    const { id, x } = pending[i];
+    const y = rows.get(id)! * ROW;
     const plan = plans.get(id)!;
     if (!plan.families.length) nodes.push({ ...people.get(id)!, x, y });
     for (const family of plan.families) {
@@ -135,7 +185,7 @@ export function familyTreeLayout(projection: GraphProjection): FamilyTreeLayout 
       nodes.push(...family.parents.map(card => ({ ...card, x: left + card.x, y })));
       nodes.push({ id: family.id, kind: 'family', ...HUB_SIZE, x: left + family.center - HUB_SIZE.width / 2,
         y: y + PORTRAIT_SIZE.height + 36 - HUB_SIZE.height / 2 });
-      for (const child of family.children) pending.push({ id: child.id, x: left + child.x, row: row + 1 });
+      for (const child of family.children) pending.push({ id: child.id, x: left + child.x });
     }
   }
   return { nodes, parentCards };
