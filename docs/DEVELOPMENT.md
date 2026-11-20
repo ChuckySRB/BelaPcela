@@ -49,7 +49,7 @@ src/app/              shell, hash routing, archive hook, theme, UI state, offlin
 src/domain/           canonical types, validation, dates, profile and relationship rules
 src/storage/          Dexie schema, migrations, repository, atomic Blob persistence
 src/services/         command history, media preparation, versioned ZIP/JSON transfers
-src/graph/            projection, virtual family hubs, ELK worker, nodes and edges
+src/graph/            projection, generation layout worker, family junctions and cards
 src/features/         people, tree, relationships, events, places, media and settings
 src/components/       shared controls, portraits, native modal, error recovery
 src/styles/           light/dark tokens and responsive layout
@@ -61,7 +61,7 @@ public/               original seal/icons, manifest and license texts
 docs/design/          product/design constraints and historical kickoff
 ```
 
-React and TypeScript own the application UI, React Flow renders a projected graph, and ELK places it in a worker. Dexie wraps IndexedDB; Zod validates canonical records; fflate handles bounded portable archives. Graph coordinates and family hubs never become canonical genealogy records.
+React and TypeScript own the application UI, React Flow renders the family tree. Large layouts run in a worker. Dexie wraps IndexedDB; Zod validates canonical records; fflate handles bounded portable archives. Graph coordinates and family hubs never become canonical genealogy records.
 
 ## Data and command rules
 
@@ -85,7 +85,13 @@ Any future schema change needs an explicit migration and tests preserving option
 
 Two shared biological parents give a full-sibling label; one gives a half-sibling label with an incomplete-parentage caveat. Adoptive/other links are explicitly marked as family parentage. Conventional Serbian names cover close ancestry, cousins, uncles/aunts, nephews/nieces and common in-laws. More distant ancestry uses generation counts, and other collateral relations use path-length degrees with details in the inspector. These describe recorded graph paths, not legal findings. Manual kinship without parents remains an assertion; it cannot establish an inferred ancestry for other people.
 
-Terminology follows [Српски сроднички изрази](https://sr.wikipedia.org/wiki/Српски_сроднички_изрази), using descriptive fallbacks where gender or a unique conventional term is unavailable. Lateral assertions are excluded from generation layout, and redundant sibling overlays are suppressed while the canonical record stays editable.
+Terminology follows [Српски сроднички изрази](https://sr.wikipedia.org/wiki/Српски_сроднички_изрази), using descriptive fallbacks where gender or a unique conventional term is unavailable. Direct assertions remain accessible in the person inspector. Canvas lines show family groups built from parentage and partnership records.
+
+### Family tree layout
+
+Children with the same recorded parents share one family junction. The layout attaches each junction to the parent with the deepest recorded ancestry. Ties favor the parent with more recorded family groups, then archive order. A co-parent with a branch of their own appears beside the family as a linked card. This also gives separate households to people with multiple partnerships. Those displays resolve to one person ID.
+
+The layout assigns widths from the leaves upward, then places household cards and children from top to bottom. Family subtrees occupy disjoint horizontal intervals and each group gets its own shared line. Different branches can start at different points in recorded history, so a row represents a generation within its branch. Wide branches can still require panning. Collapsing a branch filters the placed cards and preserves their coordinates.
 
 ### Offline assets
 
@@ -99,8 +105,7 @@ The brand seal is a repository-native SVG; install icons can be regenerated with
 
 ## Known limitations
 
-- ELK's generated distribution exceeds Vite's default chunk warning threshold. Layout runs in a worker; the large library remains a build-size warning.
-- Large graphs use visible-element rendering. Safe forests over 250 nodes use ELK's tree strategy; complex multi-parent networks retain layered layout and may take longer. Scale coverage includes 10/100/500/1,200 people and a 1,000-generation traversal, not an unlimited performance guarantee.
+- Large trees render visible cards and use the layout worker. Scale coverage includes 10, 100, 500, and 1,200 people and a 1,000-generation line.
 - Chromium can report a nonfatal ResizeObserver delivery warning during a large initial fit. Do not globally suppress real UI errors to hide it.
 - Transfers are bounded in-memory operations, not a streaming archive system. Browser quotas vary. Undo-related Blob garbage collection is deferred.
 - Source editing, deletion of events/places/media/collections, GEDCOM, photo annotations and online maps are outside v1. The current person picker searches all people and pages results; a sortable directory is deferred.

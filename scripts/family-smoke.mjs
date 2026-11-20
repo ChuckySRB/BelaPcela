@@ -21,32 +21,16 @@ export async function checkFamily(page, filename, screenshots) {
   for (const gender of ['male', 'female', 'unknown']) {
     await expect(page.locator(`.person-node[data-gender="${gender}"]`)).toHaveCount(archive.people.filter(p => (p.gender || 'unknown') === gender).length);
   }
-  await page.screenshot({ path: path.join(screenshots, 'private-family-overview.png') });
-  // Magnify around the reference person using the canvas controls.
+  await expect.poll(async () => Number((await graph.getAttribute('data-viewport')).split(',')[2])).toBeGreaterThanOrEqual(0.45);
+  await page.screenshot({ path: path.join(screenshots, 'private-family-start.png') });
   const closeInspector = page.getByRole('button', { name: 'Затвори инспектор' });
   if (await closeInspector.isVisible()) await closeInspector.click();
   await page.getByRole('button', { name: 'Уклопи приказ' }).click();
-  // Pan the reference into the center before zooming, away from mobile overlays.
-  const canvasBox = await graph.boundingBox();
-  const referenceBox = await card(initialFocus.id).boundingBox();
-  const emptyPoint = await graph.locator('.react-flow__pane').evaluate(pane => {
-    const rect = pane.getBoundingClientRect();
-    for (const x of [0.12, 0.4, 0.7]) for (const y of [0.22, 0.4, 0.6]) {
-      const point = { x: rect.x + rect.width * x, y: rect.y + rect.height * y };
-      if (document.elementFromPoint(point.x, point.y) === pane) return point;
-    }
-  });
-  expect(emptyPoint).toBeTruthy();
-  await page.mouse.move(emptyPoint.x, emptyPoint.y);
-  await page.mouse.down();
-  await page.mouse.move(emptyPoint.x + canvasBox.x + canvasBox.width / 2 - referenceBox.x - referenceBox.width / 2, emptyPoint.y + canvasBox.y + canvasBox.height / 2 - referenceBox.y - referenceBox.height / 2, { steps: 8 });
-  await page.mouse.up();
-  for (let attempt = 0; attempt < 20; attempt++) {
-    const zoom = Number((await graph.getAttribute('data-viewport')).split(',')[2]);
-    if (zoom >= 0.65) break;
-    await page.getByRole('button', { name: 'Увећај', exact: true }).click();
-    await expect.poll(async () => Number((await graph.getAttribute('data-viewport')).split(',')[2])).toBeGreaterThan(zoom);
-  }
+  await expect.poll(async () => Number((await graph.getAttribute('data-viewport')).split(',')[2])).toBeLessThan(0.45);
+  await page.screenshot({ path: path.join(screenshots, 'private-family-overview.png') });
+  await page.getByRole('button', { name: /^Прикажи централну особу/ }).click();
+  await expect.poll(async () => Number((await graph.getAttribute('data-viewport')).split(',')[2])).toBeGreaterThanOrEqual(0.45);
+  if (await closeInspector.isVisible()) await closeInspector.click();
   await expect(card(initialFocus.id)).toHaveAttribute('data-kinship', 'self');
   for (const theme of ['light', 'dark']) {
     const toggle = page.getByRole('button', { name: theme === 'light' ? 'Укључи светлу тему' : 'Укључи тамну тему' });
@@ -54,6 +38,15 @@ export async function checkFamily(page, filename, screenshots) {
     await page.screenshot({ path: path.join(screenshots, `private-family-${theme}.png`) });
     const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
     expect(results.violations.map(v => ({ id: v.id, nodes: v.nodes.map(n => ({ target: n.target, summary: n.failureSummary })) }))).toEqual([]);
+  }
+  // Jump from the inspector to a known parent, without changing kinship focus.
+  const firstParent = archive.parentChildRelationships.find(relation => relation.childId === initialFocus.id);
+  if (firstParent) {
+    await page.getByRole('button', { name: /^Прикажи централну особу/ }).click();
+    const name = archive.people.find(person => person.id === firstParent.parentId).name;
+    await page.locator('.relation-group').filter({ has: page.getByRole('heading', { name: 'Родитељи', exact: true }) }).getByRole('button').filter({ hasText: name }).click();
+    await expect(card(firstParent.parentId)).toHaveAttribute('aria-pressed', 'true');
+    await expect(graph).toHaveAttribute('data-focus-person', initialFocus.id);
   }
   // Find a uniquely named person with exactly one partner, without assuming names or IDs.
   const anchor = archive.people.find(p => p.name && archive.people.filter(other => other.name === p.name).length === 1 && archive.partnerships.filter(r => r.personIds.includes(p.id)).length === 1);
@@ -93,5 +86,5 @@ export async function checkFamily(page, filename, screenshots) {
   await expect(page.locator('.person-node')).toHaveCount(archive.people.length);
   await page.reload();
   await expect(page.locator('.person-node')).toHaveCount(archive.people.length);
-  process.stdout.write(`Private fixture: ${archive.people.length} people, gender, reference focus, partner suggestion, child creation, person deletion/undo/redo, persistence, light/dark accessibility passed.\n`);
+  process.stdout.write(`Private fixture: ${archive.people.length} people, gender, parent navigation, reference focus, partner suggestion, child creation, person deletion/undo/redo, persistence, light/dark accessibility passed.\n`);
 }

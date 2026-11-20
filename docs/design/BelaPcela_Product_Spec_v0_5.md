@@ -7,7 +7,7 @@ Design reference and original milestone plan. The [README](../../README.md) and 
 ## 0. Confirmed product decisions
 
 - Offline-capable, **local-only** web app. No backend, login, account, cloud synchronization, analytics trackers, or sending personal family data to a server.
-- React + TypeScript + Vite; React Flow (`@xyflow/react`) to render and interact with graph; ELK.js for graph layout, with a genealogy-specific graph projection layer in between.
+- React + TypeScript + Vite; React Flow (`@xyflow/react`) to render and interact with the family tree. The genealogy-specific layout places family groups in generation rows.
 - IndexedDB through Dexie is the canonical **working store** for data and image/file Blobs. Autosave on meaningful edits. A portable, versioned **ZIP backup** with JSON + relative media paths is the canonical archive exchange format. Plain JSON export supported but clearly labelled **data only** unless files are included separately.
 - Two graph modes: **Whole tree** and **Focused**. Focused mode is **not limited by number of generations**; it includes the connected family network, subject to explicit user collapse state and rendering optimization, not generational cutoffs.
 - Keep `selectedPersonId`, `focusPersonId`, graph `viewport`, and `collapsedBranches` as independent UI state. Selecting does not automatically refocus, recompute layout, or reset zoom.
@@ -199,7 +199,7 @@ src/
   domain/              # plain TS entities, validation, relation rules
   storage/             # Dexie schema, repositories, migrations, Blob operations
   services/            # commands, search, import/export, media
-  graph/               # graph projection, ELK layout, nodes/edges
+  graph/               # graph projection, family tree layout, nodes/edges
   features/
     tree/
     people/
