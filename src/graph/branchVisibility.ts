@@ -27,11 +27,19 @@ export function branchVisibility(archive: FamilyArchive, groups: FamilyGroup[], 
   ]));
   const collapsed = new Set(state.collapsedBranches);
   const hidden = new Set<string>();
-  for (const group of groups) if (collapsed.has(group.id)) candidates.get(group.id)!.forEach(id => hidden.add(id));
+  const hiddenBy = new Map<string, string[]>();
+  for (const group of groups) if (collapsed.has(group.id)) {
+    for (const id of candidates.get(group.id)!) {
+      hidden.add(id);
+      const folders = hiddenBy.get(id) ?? [];
+      folders.push(group.id);
+      hiddenBy.set(id, folders);
+    }
+  }
   const branches: Record<string, BranchSummary> = {};
   for (const group of groups) {
     const ids = candidates.get(group.id)!;
     branches[group.id] = { collapsed: collapsed.has(group.id), descendantCount: ids.length, hiddenCount: ids.filter(id => hidden.has(id)).length };
   }
-  return { hidden, branches };
+  return { hidden, hiddenBy, branches };
 }

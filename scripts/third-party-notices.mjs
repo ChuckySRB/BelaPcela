@@ -8,8 +8,6 @@ const sections = ['БелаПчела — third-party notices', '',
   'Generated from the locked production dependency tree, including type declarations.',
   'Each dependency retains its own license. The application license follows below.',
   'Regenerate after dependency updates with npm run licenses.', '',
-  'ELK source: https://github.com/kieler/elkjs',
-  'Eclipse Layout Kernel source: https://github.com/eclipse/elk', '',
   'Application license', (await readFile(path.join(root, 'LICENSE'), 'utf8')).replace(/\r\n/g, '\n').trim(), ''];
 
 for (const [location, entry] of Object.entries(lock.packages).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0)) {

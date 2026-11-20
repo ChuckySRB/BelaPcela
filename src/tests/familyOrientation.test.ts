@@ -12,7 +12,7 @@ import { CommandDispatcher } from '../services/CommandDispatcher';
 import { ArchiveRepository } from '../storage/ArchiveRepository';
 import { createFamilyDatabase } from '../storage/database';
 import { GraphProjectionService } from '../graph/GraphProjectionService';
-import { layoutInput } from '../graph/layoutInput';
+import { familyTreeLayout } from '../graph/familyTreeLayout';
 import { demoArchive } from '../domain/fixtures';
 
 function family(): FamilyArchive {
@@ -49,13 +49,13 @@ describe('relative to the focused person', () => {
   it('ignores lateral assertion edges in layout and suppresses redundant sibling overlays', () => {
     const archive = family(); const projection = new GraphProjectionService();
     const view = { mode: 'whole' as const, focusPersonId: 'me', collapsedBranches: [] };
-    const before = layoutInput(projection.project(archive, view));
+    const before = familyTreeLayout(projection.project(archive, view));
     archive.kinshipAssertions.push({ id:'extra', personIds:['me','brother'], label:'Брат / сестра' });
     expect(projection.project(archive, view).edges.some(e => e.id === 'assertion:extra')).toBe(false);
-    expect(layoutInput(projection.project(archive, view))).toEqual(before);
+    expect(familyTreeLayout(projection.project(archive, view))).toEqual(before);
     archive.kinshipAssertions.push({ id:'unknown', personIds:['me','outsider'], label:'Брат / сестра' });
     expect(projection.project(archive, view).edges.some(e => e.id === 'assertion:unknown')).toBe(true);
-    expect(layoutInput(projection.project(archive, view))).toEqual(before);
+    expect(familyTreeLayout(projection.project(archive, view))).toEqual(before);
     expect(() => applyCommand(archive, {type:'addRelative', anchorId:'me', relationship:'sibling',target:{existingPersonId:'brother'}})).toThrow('заједничких родитеља');
   });
   it('keeps distant generation calculations iterative and gives explicit generation numbers', () => {

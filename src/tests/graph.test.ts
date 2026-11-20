@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { demoArchive } from '../domain/fixtures';
 import type { FamilyArchive } from '../domain/model';
 import { GraphProjectionService } from '../graph/GraphProjectionService';
-import { ElkLayoutService } from '../graph/ElkLayoutService';
+import { familyTreeLayout } from '../graph/familyTreeLayout';
 
 const service = new GraphProjectionService();
 const whole = { mode: 'whole' as const, focusPersonId: 'nikola', collapsedBranches: [] };
@@ -110,18 +110,54 @@ describe('genealogy projection', () => {
   });
 });
 
-describe('ELK layout adapter', () => {
-  it('places all portraits without overlap and without mutating the projection', async () => {
+describe('generation tree layout', () => {
+  it('keeps each set of parents together and puts their children in the next row', () => {
+    const projection = service.project(demoArchive, whole);
+    const { nodes, parentCards } = familyTreeLayout(projection);
+    const byId = new Map(nodes.map(node => [node.id, node]));
+    for (const group of projection.groups) {
+      const parents = group.parentIds.map(id => byId.get(parentCards[group.id][id])!);
+      expect(parents.map(node => node.personId)).toEqual(group.parentIds);
+      expect(new Set(parents.map(node => node.y)).size).toBe(1);
+      const children = group.childIds.map(id => byId.get(`person:${id}`)!);
+      if (!children.length) continue;
+      expect(new Set(children.map(node => node.y)).size).toBe(1);
+      const hub = byId.get(group.id)!;
+      expect(parents[0].y + parents[0].height).toBeLessThan(hub.y);
+      expect(hub.y + hub.height).toBeLessThan(children[0].y);
+      const centers = children.map(node => node.x + node.width / 2);
+      expect(hub.x + hub.width / 2).toBe((Math.min(...centers) + Math.max(...centers)) / 2);
+    }
+    // Nikola appears beside each co-parent while retaining a single home card.
+    const nikola = nodes.filter(node => node.personId === 'nikola');
+    expect(nikola.map(node => !!node.reference).sort()).toEqual([false, true]);
+    expect(new Set(nikola.map(node => node.y)).size).toBe(1);
+  });
+
+  it('places all portraits without overlap and without mutating the projection', () => {
     const projection = service.project(demoArchive, whole);
     const before = JSON.stringify(projection);
-    const layout = await new ElkLayoutService().layout(projection);
+    const { nodes: layout } = familyTreeLayout(projection);
     expect(JSON.stringify(projection)).toBe(before);
-    expect(layout).toHaveLength(projection.nodes.length);
+    expect(layout.filter(node => !node.reference)).toHaveLength(projection.nodes.length);
     layout.forEach(node => { expect(Number.isFinite(node.x)).toBe(true); expect(Number.isFinite(node.y)).toBe(true); });
     const people = layout.filter(node => node.kind === 'person');
     for (const a of people) for (const b of people) {
       if (a.id >= b.id) continue;
       expect(a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y).toBe(true);
     }
+  });
+
+  it('lays out a deep single line without recursion or spreading it sideways', () => {
+    const archive: FamilyArchive = { ...demoArchive,
+      people: Array.from({ length: 1001 }, (_, i) => ({ id: `p${i}` })),
+      parentChildRelationships: Array.from({ length: 1000 }, (_, i) => ({ id: `r${i}`, parentId: `p${i}`, childId: `p${i + 1}`, kind: 'biological' })),
+      partnerships: [], kinshipAssertions: [],
+    };
+    const { nodes } = familyTreeLayout(service.project(archive, whole));
+    const people = nodes.filter(node => node.kind === 'person');
+    expect(people).toHaveLength(1001);
+    expect(new Set(people.map(node => node.x)).size).toBe(1);
+    expect(new Set(people.map(node => node.y)).size).toBe(1001);
   });
 });

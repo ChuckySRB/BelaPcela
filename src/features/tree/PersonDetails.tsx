@@ -23,7 +23,6 @@ export interface PersonActions {
   deletePerson?: (id: string) => void;
   editRelationship?: (ref: RelationshipRef) => void;
   deleteRelationship?: (ref: RelationshipRef) => void;
-  inspectRelationship?: (ref: RelationshipRef) => void;
 }
 type PersonDetailsProps = { person: Person; archive: FamilyArchive; actions: PersonActions };
 
@@ -44,18 +43,29 @@ function Facts({ person, archive }: Pick<PersonDetailsProps, 'person' | 'archive
 function Relations({ person, archive, actions }: PersonDetailsProps) {
   const relations = relatives(archive, person.id);
   if (!relations.length) return null;
+  const parentIds = new Set(archive.parentChildRelationships.filter(rel => rel.childId === person.id).map(rel => rel.id));
+  const groups = [
+    { label: 'Родитељи', rows: relations.filter(row => row.relationship?.type === 'parentChild' && parentIds.has(row.relationship.id)) },
+    { label: 'Деца', rows: relations.filter(row => row.relationship?.type === 'parentChild' && !parentIds.has(row.relationship.id)) },
+    { label: 'Партнери', rows: relations.filter(row => row.relationship?.type === 'partnership') },
+    { label: 'Браћа, сестре и друго сродство', rows: relations.filter(row => !row.relationship || row.relationship.type === 'kinship') },
+  ];
   return <section className="relations-section"><div className="section-heading"><h3>Породичне везе</h3><span className="count-pill">{relations.length}</span></div>
-    <div className="relations-list">{relations.map(({ person, label, key, relationship }) => <div className="relation-list-item" key={key}><button className="relation-row" onClick={() => actions.selectPerson(person.id)}>
+    {groups.filter(group => group.rows.length > 0).map(group => <div className="relation-group" key={group.label}>
+      <h4>{group.label}</h4>
+      <div className="relations-list">{group.rows.map(({ person, label, key, relationship }) => <div className="relation-list-item" key={key}><button className="relation-row" onClick={() => actions.selectPerson(person.id)}>
       <Portrait person={person} archive={archive} className="portrait--tiny" />
       <span><strong>{personLabel(person)}</strong><small>{label}</small></span><ChevronRight size={16} />
-    </button>{relationship && <RelationshipButtons relationship={relationship} description={`${personLabel(person)} · ${label}`} edit={actions.editRelationship} remove={actions.deleteRelationship} />}</div>)}</div>
+    </button>{relationship && <RelationshipButtons relationship={relationship} description={`${personLabel(person)} · ${label}`} edit={actions.editRelationship} remove={actions.deleteRelationship} />}</div>)}</div></div>)}
   </section>;
 }
 
 export function PersonInspector({ person, archive, actions, focused, onClose, hiddenInBranch, onReveal, kinship, focusName }: PersonDetailsProps & { kinship?: Kinship; focusName?: string; focused: boolean; onClose: () => void; hiddenInBranch?: boolean; onReveal?: () => void }) {
+  const scroll = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (scroll.current) scroll.current.scrollTop = 0; }, [person.id]);
   return <aside className="inspector" aria-label="Подаци о изабраној особи">
     <div className="inspector-top"><span className="eyebrow">ЛИСТ ИЗ ПОРОДИЧНОГ АЛБУМА</span><button className="icon-button" aria-label="Затвори инспектор" onClick={onClose}><X size={18} /></button></div>
-    <div className="inspector-scroll">
+    <div className="inspector-scroll" ref={scroll}>
       <div className="inspector-person-header"><Portrait person={person} archive={archive} className="portrait--inspector" />
         <span className="inspector-header-ornament"><Leaf size={22} strokeWidth={1} /></span>
         <h2>{personLabel(person)}</h2>
@@ -68,8 +78,8 @@ export function PersonInspector({ person, archive, actions, focused, onClose, hi
       {person.gender && person.gender !== 'unknown' && <p className="prototype-note">Пол: {genderLabels[person.gender]}</p>}<Facts person={person} archive={archive} />
       {hiddenInBranch && <div className="callout"><span>Особа је у склопљеној грани. <button className="text-button" onClick={onReveal}>Прикажи све гране</button></span></div>}
       {person.identityNote && <p className="callout identity-note">Идентитет захтева проверу: {person.identityNote}</p>}
-      {person.biography && <section className="biography-preview"><h3>Животна прича</h3><p>{person.biography.split('\n\n')[0]}</p></section>}
       <Relations person={person} archive={archive} actions={actions} />
+      {person.biography && <section className="biography-preview"><h3>Животна прича</h3><p>{person.biography.split('\n\n')[0]}</p></section>}
     </div>
     <div className="inspector-footer"><button className="button button--soft" onClick={() => actions.addRelative(person.id)}><Plus size={17} />Додај сродника</button><button className="icon-button" aria-label="Измени особу" title="Измени особу" onClick={() => actions.editPerson(person.id)}><Pencil size={17} /></button>{actions.deletePerson && <button className="icon-button" aria-label="Обриши особу" onClick={() => actions.deletePerson?.(person.id)}><Trash2 size={17} /></button>}</div>
   </aside>;

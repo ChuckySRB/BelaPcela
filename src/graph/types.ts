@@ -39,11 +39,17 @@ export interface GraphProjection {
   visiblePersonIds: string[];
   disconnectedPersonIds: string[];
   hiddenPersonIds: string[];
+  hiddenBy: Map<string, string[]>;
   branches: Record<string, BranchSummary>;
 }
-export interface PositionedNode extends VisualNode { x: number; y: number }
+export interface PositionedNode extends VisualNode { x: number; y: number; reference?: boolean }
+export interface FamilyTreeLayout {
+  nodes: PositionedNode[];
+  /** For each family, the card representing each of its parents in that branch. */
+  parentCards: Record<string, Record<string, string>>;
+}
 export interface LayoutService {
-  layout(projection: GraphProjection): Promise<PositionedNode[]>;
+  layout(projection: GraphProjection): Promise<FamilyTreeLayout>;
 }
 
 export const PORTRAIT_SIZE = { width: 180, height: 244 };

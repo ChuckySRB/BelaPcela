@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowUpDown, Pencil, Trash2 } from 'lucide-react';
+import { ArrowLeft, ArrowUpDown, Trash2 } from 'lucide-react';
 import { Modal } from '../../components/Modal';
 import type { FamilyArchive, ParentageKind, Partnership, RelationshipRecord, RelationshipRef } from '../../domain/model';
 import { describeRelationship, getRelationship, relationshipVersion } from '../../domain/relationships';
 import { parentageLabels, partnershipLabels, personLabel } from '../../domain/people';
 import { applyCommand, type ArchiveCommand } from '../../services/commands';
 
-type Mode = 'view' | 'edit' | 'delete' | 'review';
+type Mode = 'edit' | 'delete' | 'review';
 type Update = Extract<ArchiveCommand, { type: 'updateRelationship' }>;
 type Draft = { first: string; second: string; kind: string; fromYear: string; label: string };
 function valuesFor(relationship: RelationshipRecord): Draft {
@@ -30,7 +30,7 @@ function Summary({ archive, relationship }: { archive: FamilyArchive; relationsh
   return <div className="relationship-summary"><strong>{summary.people}</strong><p>{summary.title} · {summary.detail}</p></div>;
 }
 
-export function RelationshipDialog({ target, initialMode, archive, onClose, onSave, onReload }: { target: RelationshipRef; initialMode: 'view' | 'edit' | 'delete'; archive: FamilyArchive; onClose: () => void; onSave: (command: ArchiveCommand) => Promise<void>; onReload: () => Promise<void> }) {
+export function RelationshipDialog({ target, initialMode, archive, onClose, onSave, onReload }: { target: RelationshipRef; initialMode: 'edit' | 'delete'; archive: FamilyArchive; onClose: () => void; onSave: (command: ArchiveCommand) => Promise<void>; onReload: () => Promise<void> }) {
   const relationship = getRelationship(archive, target);
   const [mode, setMode] = useState<Mode>(initialMode); const [draft, setDraft] = useState<Partial<Draft>>({});
   const [review, setReview] = useState<{ command: Update; proposed: RelationshipRecord } | null>(null);
@@ -49,8 +49,7 @@ export function RelationshipDialog({ target, initialMode, archive, onClose, onSa
     setBusy(true); setError('');
     try { await onSave(command); } catch (cause) { setError((cause as Error).message); setBusy(false); }
   }
-  return <Modal title={mode === 'delete' ? 'Обриши породичну везу' : mode === 'edit' ? 'Измени породичну везу' : mode === 'review' ? 'Преглед измене везе' : 'Подаци о породичној вези'} onClose={close}>
-    {mode === 'view' && <><h3 ref={heading} tabIndex={-1}>Забележена веза</h3><Summary archive={archive} relationship={relationship} /><div className="editor-actions"><button className="button" onClick={() => setMode('edit')}><Pencil size={16} />Измени везу</button><button className="button button--danger" onClick={() => setMode('delete')}><Trash2 size={16} />Обриши везу</button></div></>}
+  return <Modal title={mode === 'delete' ? 'Обриши породичну везу' : mode === 'edit' ? 'Измени породичну везу' : 'Преглед измене везе'} onClose={close}>
     {mode === 'edit' && <form className="editor-form" onSubmit={event => {
       event.preventDefault(); setError('');
       try {

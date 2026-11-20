@@ -26,7 +26,6 @@
     "@fontsource/pt-serif": "^5.3.0",
     "@xyflow/react": "^12.12.0",
     "dexie": "^4.4.7",
-    "elkjs": "^0.12.1",
     "fflate": "^0.8.3",
     "lucide-react": "^1.66.0",
     "react": "^19.3.1",

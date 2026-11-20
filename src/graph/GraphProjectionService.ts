@@ -62,7 +62,7 @@ export class GraphProjectionService {
       }
     }
     const groups = [...groupsByParents.values()];
-    const { hidden, branches } = branchVisibility(archive, groups, visible, state);
+    const { hidden, hiddenBy, branches } = branchVisibility(archive, groups, visible, state);
     const visiblePersonIds = archive.people.filter(person => visible.has(person.id) && !hidden.has(person.id)).map(person => person.id);
     const renderedPeople = new Set(visiblePersonIds);
     const renderedGroups = groups.filter(group => group.parentIds.some(id => renderedPeople.has(id)) && (
@@ -102,7 +102,7 @@ export class GraphProjectionService {
       ], edges: edges.filter(edge => {
         const exists = (id: string) => id.startsWith('person:') ? renderedPeople.has(id.slice(7)) : renderedGroupIds.has(id);
         return exists(edge.source) && exists(edge.target);
-      }), groups, visiblePersonIds, branches,
+      }), groups, visiblePersonIds, branches, hiddenBy,
       hiddenPersonIds: archive.people.filter(person => hidden.has(person.id)).map(person => person.id),
       disconnectedPersonIds: visiblePersonIds.filter(id => adjacency.get(id)?.size === 0),
     };

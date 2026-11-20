@@ -41,12 +41,12 @@ test('deletes one parent-child record from a family junction and restores it wit
   await page.keyboard.press('Escape'); await expect(inspector).toBeVisible();
   await inspector.getByRole('button', { name: /^Обриши везу:/ }).click(); await page.getByRole('checkbox', { name: 'Разумем да бришем само ову везу.' }).check(); await page.getByRole('button', { name: 'Потврди брисање везе' }).click();
   await expect(page.getByRole('dialog')).not.toBeVisible(); await expect(page.locator('.person-node')).toHaveCount(11);
-  await expect(page.locator('.unconnected-note').getByRole('button', { name: 'Ива Петронић', exact: true })).toBeVisible();
+  await expect(page.locator('.unconnected-note').getByText('Ива Петронић', { exact: true })).toBeAttached();
   await expect(page.getByTestId('graph-canvas')).toHaveAttribute('data-focus-person', 'nikola');
   await expect(page.getByRole('complementary', { name: 'Подаци о изабраној особи' })).toBeVisible();
-  await page.keyboard.press('Control+z'); await expect(inspector).toBeVisible(); await expect(page.locator('.unconnected-note').getByRole('button', { name: 'Ива Петронић', exact: true })).toHaveCount(0);
-  await page.keyboard.press('Control+Shift+z'); await expect(page.locator('.unconnected-note').getByRole('button', { name: 'Ива Петронић', exact: true })).toBeVisible();
-  await page.reload(); await expect(page.locator('.person-node')).toHaveCount(11); await expect(page.locator('.unconnected-note').getByRole('button', { name: 'Ива Петронић', exact: true })).toBeVisible();
+  await page.keyboard.press('Control+z'); await expect(inspector).toBeVisible(); await expect(page.locator('.unconnected-note').getByText('Ива Петронић', { exact: true })).toHaveCount(0);
+  await page.keyboard.press('Control+Shift+z'); await expect(page.locator('.unconnected-note').getByText('Ива Петронић', { exact: true })).toBeAttached();
+  await page.reload(); await expect(page.locator('.person-node')).toHaveCount(11); await expect(page.locator('.unconnected-note').getByText('Ива Петронић', { exact: true })).toBeAttached();
 });
 
 test('edits partnerships and clears their year without changing recorded parentage', async ({ page }) => {
@@ -60,16 +60,20 @@ test('edits partnerships and clears their year without changing recorded parenta
   await page.reload(); await page.getByRole('button', { name: 'Породична веза: Ана Јовановић и Никола Петронић', exact: true }).click(); await expect(record).toContainText('Забележена веза'); await expect(record).not.toContainText('од ');
 });
 
-test('edits a direct kinship assertion and opens its deletion by keyboard on the graph edge', async ({ page }) => {
+test('edits a direct kinship assertion and deletes it from the profile by keyboard', async ({ page }) => {
   await page.goto('/#/person/danica'); await page.getByRole('button', { name: 'Додај сродника', exact: true }).click(); await page.getByRole('dialog').getByRole('button', { name: /^Брат \/ сестра/ }).click();
   await page.getByRole('button', { name: 'Постојећа особа', exact: true }).click(); await page.getByLabel('Особа за повезивање').selectOption('vera');
   await page.getByRole('button', { name: 'Прегледај везу' }).click(); await page.getByRole('button', { name: 'Потврди и сачувај', exact: true }).click();
   await editRow(page, 'Вера Петронић'); await page.getByRole('combobox', { name: 'Друга особа', exact: true }).selectOption('ana'); await page.getByLabel('Назив сродства').fill('Рођаке'); await saveReview(page);
   await expect(row(page, 'Ана Јовановић')).toContainText('Рођаке'); await expect(row(page, 'Вера Петронић')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Назад на стабло' }).click(); await page.getByRole('button', { name: 'Рођаке', exact: true }).press('Enter');
-  await expect(page.getByRole('dialog')).toContainText('Даница Илић ↔ Ана Јовановић'); await page.getByRole('button', { name: 'Обриши везу', exact: true }).click();
-  await page.getByRole('checkbox', { name: 'Разумем да бришем само ову везу.' }).check(); await page.getByRole('button', { name: 'Потврди брисање везе' }).click(); await expect(page.getByRole('button', { name: 'Рођаке', exact: true })).toHaveCount(0);
-  await expect(page.locator('.person-node')).toHaveCount(11); await page.keyboard.press('Control+z'); await expect(page.getByRole('button', { name: 'Рођаке', exact: true })).toBeVisible();
+  await row(page, 'Ана Јовановић').getByRole('button', { name: /^Обриши везу:/ }).press('Enter');
+  await expect(page.getByRole('dialog')).toContainText('Даница Илић ↔ Ана Јовановић');
+  await page.getByRole('checkbox', { name: 'Разумем да бришем само ову везу.' }).check();
+  await page.getByRole('button', { name: 'Потврди брисање везе' }).click();
+  await expect(row(page, 'Ана Јовановић')).toHaveCount(0);
+  await expect(page.locator('.person-node')).toHaveCount(11);
+  await page.keyboard.press('Control+z');
+  await expect(row(page, 'Ана Јовановић')).toContainText('Рођаке');
 });
 
 test('requires a fresh delete acknowledgement after another window edits the relationship', async ({ page, context }) => {

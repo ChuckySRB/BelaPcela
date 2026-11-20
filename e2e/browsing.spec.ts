@@ -34,6 +34,7 @@ test('focus is explicit and a disconnected person remains accessible', async ({ 
   await expect(page.locator('.person-node')).toHaveCount(10);
   await page.getByRole('button', { name: 'Цело стабло', exact: true }).click();
   await expect(page.locator('.person-node')).toHaveCount(11);
+  await page.locator('.unconnected-note summary').click();
   await page.locator('.unconnected-note').getByRole('button', { name: 'Даница Илић', exact: true }).click();
   await expect(page.getByTestId('graph-canvas')).toHaveAttribute('data-focus-person', 'nikola');
   await page.keyboard.press('f');
@@ -79,7 +80,8 @@ test('single-parent hub explains missing parent without inventing a partner', as
 
 test('all app assets are local and the page runs without remote requests', async ({ page }, testInfo) => {
   const external: string[] = [];
-  page.on('request', request => { if (!request.url().startsWith('http://127.0.0.1:5173') && !request.url().startsWith('data:')) external.push(request.url()); });
+  const origin = new URL(page.url()).origin;
+  page.on('request', request => { if (!request.url().startsWith(`${origin}/`) && !request.url().startsWith('data:')) external.push(request.url()); });
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.reload();
@@ -93,6 +95,7 @@ test('all app assets are local and the page runs without remote requests', async
 test('mobile sheet closes and the canvas has no horizontal page overflow', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'mobile');
   await expect(page.getByRole('complementary', { name: 'Подаци о изабраној особи' })).not.toBeVisible();
+  await page.locator('.unconnected-note summary').click();
   await page.locator('.unconnected-note').getByRole('button', { name: 'Даница Илић', exact: true }).click();
   await expect(page.getByRole('complementary', { name: 'Подаци о изабраној особи' })).toBeVisible();
   await page.getByRole('button', { name: 'Затвори инспектор' }).click();

@@ -12,7 +12,6 @@ export default defineConfig({
     css: false,
   },
   build: { rollupOptions: { output: { manualChunks: (id: string) => {
-    if (id.includes('elkjs')) return 'elk';
     if (id.includes('@xyflow') || id.includes('/d3-') || id.includes('/zustand/')) return 'graph';
     if (id.includes('node_modules/dexie/')) return 'storage';
     if (id.includes('node_modules/zod/')) return 'validation';

@@ -7,6 +7,7 @@ export interface UiState {
   mode: GraphMode;
   collapsedBranches: readonly string[];
   inspector: InspectorTarget;
+  locationRequest?: { personId: string };
 }
 export const initialUiState: UiState = {
   selectedPersonId: 'nikola', focusPersonId: 'nikola', mode: 'whole', collapsedBranches: [],
@@ -14,6 +15,7 @@ export const initialUiState: UiState = {
 };
 export type UiAction =
   | { type: 'select'; personId: string }
+  | { type: 'locate'; personId: string; expand?: readonly string[]; showWhole?: boolean }
   | { type: 'focus'; personId: string }
   | { type: 'mode'; mode: GraphMode }
   | { type: 'inspect-family'; groupId: string }
@@ -37,6 +39,9 @@ export function uiReducer(state: UiState, action: UiAction): UiState {
       return { ...state, focusPersonId, selectedPersonId, inspector };
     }
     case 'select': return { ...state, selectedPersonId: action.personId, inspector: { kind: 'person', id: action.personId } };
+    case 'locate': return { ...state, selectedPersonId: action.personId, inspector: { kind: 'person', id: action.personId },
+      locationRequest: { personId: action.personId }, mode: action.showWhole ? 'whole' : state.mode,
+      collapsedBranches: action.expand ? state.collapsedBranches.filter(id => !action.expand!.includes(id)) : state.collapsedBranches };
     case 'focus': return { ...state, focusPersonId: action.personId, mode: 'focused' };
     case 'mode': return { ...state, mode: action.mode };
     case 'inspect-family': return { ...state, inspector: { kind: 'family', id: action.groupId } };

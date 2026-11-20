@@ -8,7 +8,7 @@ test('a 1200-person import lays out in a worker, remains responsive and collapse
   await page.getByLabel('ZIP или JSON за увоз').setInputFiles({ name: 'scale.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ format: 'BelaPcela', formatVersion: 1, dataSchemaVersion: 3, exportedAt: new Date().toISOString(), kind: 'data-only', archive })) });
   await page.getByRole('checkbox', { name: /Прегледао\/ла сам податке/ }).check();
   const start = Date.now(); await page.getByRole('button', { name: 'Потврди увоз' }).click();
-  // A header control must respond while ELK is doing the expensive part in its worker.
+  // A header control must respond while the layout worker places the family tree.
   await page.getByRole('button', { name: 'Укључи тамну тему' }).click(); await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await expect(page.getByText('Размештамо породичне приче…')).not.toBeVisible({ timeout: 25000 });
   await expect(page.getByText('1200 особа у приказу', { exact: true })).toBeVisible();

@@ -1,5 +1,6 @@
-import ELK from 'elkjs/lib/elk.bundled.js';
-import type { ElkNode } from 'elkjs/lib/elk-api';
-self.onmessage = (event: MessageEvent<ElkNode>) => {
-  void new ELK().layout(event.data).then(result => self.postMessage({ result })).catch(() => self.postMessage({ error: true }));
+import { familyTreeLayout } from './familyTreeLayout';
+import type { GraphProjection } from './types';
+self.onmessage = (event: MessageEvent<GraphProjection>) => {
+  try { self.postMessage({ result: familyTreeLayout(event.data) }); }
+  catch { self.postMessage({ error: true }); }
 };

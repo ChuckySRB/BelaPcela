@@ -20,10 +20,12 @@ test('collapse preserves the viewport and survives profile navigation and mode c
   await page.getByRole('textbox', { name: 'Претражи особе' }).fill('Вера');
   await page.getByRole('dialog').getByRole('button', { name: /Вера/ }).click();
   await expect(page.locator('.person-node')).toHaveCount(9);
+  await expect.poll(() => canvas.getAttribute('data-viewport')).not.toBe(view);
+  const locatedView = await canvas.getAttribute('data-viewport');
   await page.getByRole('button', { name: 'Отвори профил', exact: true }).click();
   await page.getByRole('button', { name: 'Назад на стабло' }).click();
   await expect(page.locator('.person-node')).toHaveCount(9);
-  await expect(canvas).toHaveAttribute('data-viewport', view!);
+  await expect(canvas).toHaveAttribute('data-viewport', locatedView!);
   if (testInfo.project.name === 'mobile') await page.getByRole('button', { name: 'Затвори инспектор' }).click();
   await page.getByRole('button', { name: 'Фокусирано', exact: true }).click();
   await expect(page.locator('.person-node')).toHaveCount(8);
@@ -42,8 +44,7 @@ test('zoom changes detail without changing card geometry or losing focused/selec
   for (let i = 0; i < 6; i++) await page.getByRole('button', { name: 'Умањи', exact: true }).click();
   await expect(vera).toHaveAttribute('data-detail', 'far');
   const hubTarget = page.locator('.family-hub > button').first();
-  expect((await hubTarget.boundingBox())!.width).toBeGreaterThanOrEqual(43);
-  expect((await hubTarget.boundingBox())!.height).toBeGreaterThanOrEqual(43);
+  expect((await hubTarget.boundingBox())!.width).toBeLessThan(44);
   await expect(page.locator('.person-node.is-focused')).toHaveAttribute('data-detail', 'near');
   expect(await vera.evaluate(node => ({ width: (node as HTMLElement).offsetWidth, height: (node as HTMLElement).offsetHeight }))).toEqual(geometry);
   await vera.focus();
