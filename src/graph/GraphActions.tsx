@@ -6,7 +6,8 @@ export interface GraphActions {
   archive: FamilyArchive;
   kinships?: Map<string, Kinship>;
   selectPerson: (id: string) => void;
-  locatePerson: (id: string) => void;
+  jumpToAppearance: (id: string, keyboard: boolean) => void;
+  completeAppearanceFocus: () => void;
   focusPerson: (id: string) => void;
   openProfile: (id: string) => void;
   addRelative: (id: string) => void;

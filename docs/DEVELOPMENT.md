@@ -91,7 +91,7 @@ Terminology follows [Српски сроднички изрази](https://sr.wi
 
 Children with the same recorded parents share one family junction. The layout attaches each junction to the parent with the deepest recorded ancestry. Ties favor the parent with more recorded family groups, then archive order. A co-parent with a branch of their own appears beside the family as a linked card. This also gives separate households to people with multiple partnerships. Those displays resolve to one person ID.
 
-The layout assigns widths from the leaves upward, then places household cards and children from top to bottom. Family subtrees occupy disjoint horizontal intervals and each group gets its own shared line. Different branches can start at different points in recorded history, so a row represents a generation within its branch. Wide branches can still require panning. Collapsing a branch filters the placed cards and preserves their coordinates.
+The layout assigns widths from the leaves upward, then places household cards and children from top to bottom. Family subtrees occupy disjoint horizontal intervals and each group gets its own shared line. Connected households share generation rows. Each parent sits on the household row and each child sits one row below. The layout propagates those offsets and shifts the earliest row of each connected component to zero. If two recorded paths imply incompatible rows, that component uses its local parent-above-child layout. Wide branches can still require panning. Collapsing a branch filters the placed cards and preserves their coordinates.
 
 ### Offline assets
 

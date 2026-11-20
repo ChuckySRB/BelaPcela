@@ -37,10 +37,15 @@ try {
       await page.screenshot({ path: path.join(screenshots, 'tree-light.png') });
       await page.getByRole('button', { name: 'Укључи тамну тему' }).click();
       await page.screenshot({ path: path.join(screenshots, 'tree-dark.png') });
-      // The secondary household's reference card leads to its person's main card.
-      await page.locator('.person-reference').click();
-      await expect(page.locator('[data-id="person:nikola"] .person-node')).toHaveAttribute('aria-pressed', 'true');
-      await expect(page.getByRole('complementary').getByRole('heading', { name: 'Никола Петронић', exact: true })).toBeVisible();
+      // A keyboard jump follows the reciprocal link and transfers focus.
+      const primaryLink = page.locator('[data-id="person:nikola"] .appearance-jump');
+      const otherLink = page.locator('.person-appearance:has(.person-reference) .appearance-jump');
+      await primaryLink.press('Enter');
+      await expect(otherLink).toBeFocused();
+      await expect(otherLink).toBeInViewport();
+      await otherLink.press('Enter');
+      await expect(primaryLink).toBeFocused();
+      await expect(primaryLink).toBeInViewport();
       await page.getByRole('button', { name: 'Подешавања', exact: true }).click();
       await page.getByRole('textbox', { name: 'Назив нове збирке' }).fill('Моја породица');
       await page.getByRole('button', { name: 'Направи празну збирку' }).click();

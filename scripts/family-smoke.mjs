@@ -18,6 +18,18 @@ export async function checkFamily(page, filename, screenshots) {
   const initialFocus = archive.people[0];
   await expect(graph).toHaveAttribute('data-focus-person', initialFocus.id);
   const card = id => page.locator(`[data-id="person:${id}"] .person-node`);
+  const repeatedPeople = await page.locator('.person-appearance').evaluateAll(cards => {
+    const positions = new Map();
+    for (const card of cards) {
+      const id = card.getAttribute('data-person-id');
+      const transform = getComputedStyle(card.closest('.react-flow__node')).transform;
+      const rows = positions.get(id) ?? [];
+      rows.push(new DOMMatrixReadOnly(transform).m42);
+      positions.set(id, rows);
+    }
+    const repeated = [...positions.values()].filter(rows => rows.length > 1);
+    return { total: repeated.length, aligned: repeated.filter(rows => new Set(rows).size === 1).length };
+  });
   for (const gender of ['male', 'female', 'unknown']) {
     await expect(page.locator(`.person-node[data-gender="${gender}"]`)).toHaveCount(archive.people.filter(p => (p.gender || 'unknown') === gender).length);
   }
@@ -87,4 +99,5 @@ export async function checkFamily(page, filename, screenshots) {
   await page.reload();
   await expect(page.locator('.person-node')).toHaveCount(archive.people.length);
   process.stdout.write(`Private fixture: ${archive.people.length} people, gender, parent navigation, reference focus, partner suggestion, child creation, person deletion/undo/redo, persistence, light/dark accessibility passed.\n`);
+  process.stdout.write(`Repeated people on matching generation rows: ${repeatedPeople.aligned}/${repeatedPeople.total}.\n`);
 }

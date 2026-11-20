@@ -7,7 +7,7 @@ import { personLabel } from '../../domain/people';
 import { GraphProjectionService } from '../../graph/GraphProjectionService';
 import { FamilyTreeLayoutService } from '../../graph/FamilyTreeLayoutService';
 import { GraphActionsContext } from '../../graph/GraphActions';
-import { PortraitPersonNode, type PersonFlowNode } from '../../graph/PortraitPersonNode';
+import { PortraitPersonNode, type AppearanceLink, type PersonFlowNode } from '../../graph/PortraitPersonNode';
 import { FamilyHexHub, type FamilyFlowNode } from '../../graph/FamilyHexHub';
 import { RelationshipEdge, type RelationshipFlowEdge } from '../../graph/RelationshipEdge';
 import type { FamilyTreeLayout, PositionedNode } from '../../graph/types';
@@ -31,6 +31,7 @@ function Canvas({ archive, ui, dispatch, actions, active, kinships }: WorkspaceP
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [retry, setRetry] = useState(0);
   const [minimap, setMinimap] = useState(false);
+  const [keyboardTarget, setKeyboardTarget] = useState<string>();
   const [layoutVersion, setLayoutVersion] = useState(0);
   const fittedVersion = useRef(0);
   const defaultView = useRef<Viewport | null>(null);
@@ -74,17 +75,35 @@ function Canvas({ archive, ui, dispatch, actions, active, kinships }: WorkspaceP
     const visibleReferences = new Set([...visibleFamilies].flatMap(id => Object.values(layout.parentCards[id] ?? {})));
     const groups = new Map(projection.groups.map(group => [group.id, group]));
     const parents = new Set(projection.groups.filter(group => group.childIds.some(id => visiblePeople.has(id))).flatMap(group => group.parentIds));
-    return layout.nodes.filter(node => node.kind === 'family' ? visibleFamilies.has(node.id)
-      : visiblePeople.has(node.personId!) && (!node.reference || visibleReferences.has(node.id))).map(node => ({
+    const visibleNodes = layout.nodes.filter(node => node.kind === 'family' ? visibleFamilies.has(node.id)
+      : visiblePeople.has(node.personId!) && (!node.reference || visibleReferences.has(node.id)));
+    const appearances = new Map<string, PositionedNode[]>();
+    for (const node of visibleNodes) if (node.personId) {
+      const group = appearances.get(node.personId) ?? [];
+      group.push(node);
+      appearances.set(node.personId, group);
+    }
+    const links = new Map<string, AppearanceLink>();
+    for (const group of appearances.values()) {
+      if (group.length < 2) continue;
+      // Two cards link to each other. With more households, visit each in order.
+      group.sort((a, b) => a.x - b.x);
+      group.forEach((node, i) => {
+        const target = group[(i + 1) % group.length];
+        links.set(node.id, { id: target.id, left: target.x < node.x });
+      });
+    }
+    return visibleNodes.map(node => ({
     id: node.id, type: node.kind, position: { x: node.x, y: node.y },
     width: node.width, height: node.height,
     data: node.kind === 'person' ? { personId: node.personId!, focused: !node.reference && node.personId === ui.focusPersonId,
-      reference: node.reference, hasChildren: parents.has(node.personId!) } : { group: groups.get(node.id)!, branch: projection.branches[node.id] },
+      reference: node.reference, hasChildren: parents.has(node.personId!), otherAppearance: links.get(node.id),
+      keyboardTarget: keyboardTarget === node.id } : { group: groups.get(node.id)!, branch: projection.branches[node.id] },
     selected: node.kind === 'person' && !node.reference && node.personId === ui.selectedPersonId,
     draggable: false, selectable: false, focusable: false,
     // Native child buttons own interaction inside an otherwise inert Flow wrapper.
     style: { pointerEvents: 'all' },
-  } as FlowNode)); }, [layout, projection, ui.focusPersonId, ui.selectedPersonId]);
+  } as FlowNode)); }, [layout, projection, ui.focusPersonId, ui.selectedPersonId, keyboardTarget]);
   const edges = useMemo<RelationshipFlowEdge[]>(() => {
     const visible = new Set(nodes.map(node => node.id));
     return projection.edges.flatMap(edge => {
@@ -104,7 +123,7 @@ function Canvas({ archive, ui, dispatch, actions, active, kinships }: WorkspaceP
     const maxZoom = narrow ? 0.78 : 0.88;
     const sheet = ui.inspector && window.matchMedia('(max-width: 600px)').matches ? canvasHeight * 0.4 : 0;
     const height = canvasHeight - sheet;
-    const origin = projection.groups.find(group => group.childIds.includes(person.personId!));
+    const origin = !person.reference && projection.groups.find(group => group.childIds.includes(person.personId!));
     const household = projection.groups.find(group => layout.parentCards[group.id]?.[person.personId!] === person.id);
     const visible = new Set(nodes.map(node => node.id));
     const localIds = new Set([person.id,
@@ -156,6 +175,13 @@ function Canvas({ archive, ui, dispatch, actions, active, kinships }: WorkspaceP
   }, [layoutVersion, flow, status, active, canvasWidth, canvasHeight, layout, ui.mode, ui.focusPersonId, layoutProjection.visiblePersonIds.length, centerPerson]);
 
   const locatePerson = useCallback((personId: string) => dispatch({ type: 'locate', personId }), [dispatch]);
+  const jumpToAppearance = useCallback((id: string, keyboard: boolean) => {
+    const target = layout.nodes.find(node => node.id === id);
+    if (!target) return;
+    void centerPerson(target);
+    if (keyboard) setKeyboardTarget(id);
+  }, [layout, centerPerson]);
+  const completeAppearanceFocus = useCallback(() => setKeyboardTarget(undefined), []);
   useEffect(() => {
     const request = ui.locationRequest;
     if (!request || handledLocation.current === request || !active || status !== 'ready' || !canvasWidth || !canvasHeight) return;
@@ -178,7 +204,10 @@ function Canvas({ archive, ui, dispatch, actions, active, kinships }: WorkspaceP
     return () => cancelAnimationFrame(frame);
   }, [ui.locationRequest, ui.mode, active, status, canvasWidth, canvasHeight, layoutProjection, projection.hiddenBy, layout, centerPerson, archive.people, dispatch]);
 
-  const graphActions = useMemo(() => ({ ...actions, locatePerson, archive, kinships, inspectFamily: (id: string) => dispatch({ type: 'inspect-family', groupId: id }), toggleBranch: (id: string) => dispatch({ type: 'toggle-branch', groupId: id }) }), [actions, locatePerson, archive, kinships, dispatch]);
+  const graphActions = useMemo(() => ({ ...actions, jumpToAppearance, completeAppearanceFocus, archive, kinships,
+    inspectFamily: (id: string) => dispatch({ type: 'inspect-family', groupId: id }),
+    toggleBranch: (id: string) => dispatch({ type: 'toggle-branch', groupId: id }),
+  }), [actions, jumpToAppearance, completeAppearanceFocus, archive, kinships, dispatch]);
   const fit = () => void flow.fitView({ padding: 0.12, maxZoom: 0.88, duration: 0 });
   return <GraphActionsContext.Provider value={graphActions}>
     <div className="graph-area" data-testid="graph-canvas" data-focus-person={ui.focusPersonId} data-mode={ui.mode}
@@ -224,7 +253,7 @@ export function TreeWorkspace(props: WorkspaceProps) {
       <div className="tree-toolbar"><div className="mode-switch" role="group" aria-label="Режим стабла"><button aria-pressed={ui.mode === 'whole'} onClick={() => dispatch({ type: 'mode', mode: 'whole' })}><GitBranch size={16} />Цело стабло</button><button aria-pressed={ui.mode === 'focused'} onClick={() => dispatch({ type: 'mode', mode: 'focused' })}><Crosshair size={16} />Фокусирано</button></div><button className="focus-context" aria-label={`Прикажи централну особу: ${focusName}`} title={focusName} onClick={() => locate(ui.focusPersonId)}><Crosshair size={14} /><span>{focusName}</span></button></div>
       <ReactFlowProvider><Canvas {...props} kinships={kinships} /></ReactFlowProvider>
       {ui.collapsedBranches.length > 0 && <div className="collapsed-branches-bar"><span>Склопљене гране: {ui.collapsedBranches.length}</span><button className="text-button" onClick={() => dispatch({ type: 'expand-all' })}>Прикажи све гране</button></div>}
-      <footer className="canvas-footer"><div className="graph-legend" aria-label="Легенда веза"><span><i className="legend-line" />Родитељство</span><span><i className="legend-line legend-line--dashed" />Усвојење / друга веза</span></div><details className="kinship-legend"><summary>Боје и сродство</summary><div><p><strong>Плаво / ружичасто</strong> — мушки / женски пол.</p><p><strong>Наглашено</strong> — преци, потомци и браћа/сестре централне особе.</p><p><strong>Пригушено</strong> — без утврђеног сродства или сродство преко партнера.</p><p><strong>Икона са две картице</strong> — иста особа у другој грани. Изаберите картицу да одете до њеног главног места у стаблу.</p></div></details><span className="canvas-hint"><MousePointer2 size={13} />Превуци за померање · точкић за увећање</span></footer>
+      <footer className="canvas-footer"><div className="graph-legend" aria-label="Легенда веза"><span><i className="legend-line" />Родитељство</span><span><i className="legend-line legend-line--dashed" />Усвојење / друга веза</span></div><details className="kinship-legend"><summary>Боје и сродство</summary><div><p><strong>Плаво / ружичасто</strong> — мушки / женски пол.</p><p><strong>Наглашено</strong> — преци, потомци и браћа/сестре централне особе.</p><p><strong>Пригушено</strong> — без утврђеног сродства или сродство преко партнера.</p><p><strong>Друга грана</strong> — иди до следећег приказа исте особе у стаблу.</p></div></details><span className="canvas-hint"><MousePointer2 size={13} />Превуци за померање · точкић за увећање</span></footer>
     </section>
     {selected && <PersonInspector kinship={kinships.get(selected.id)} focusName={focusName} person={selected} archive={archive} actions={{ ...actions, selectPerson: locate }} hiddenInBranch={fullProjection.hiddenPersonIds.includes(selected.id)} onReveal={() => dispatch({ type: 'expand-all' })} focused={selected.id === ui.focusPersonId} onClose={() => dispatch({ type: 'close-inspector' })} />}
     {group && <FamilyInspector group={group} archive={archive} branch={fullProjection.branches[group.id]} onToggleBranch={() => dispatch({ type: 'toggle-branch', groupId: group.id })} selectPerson={locate} editRelationship={actions.editRelationship} deleteRelationship={actions.deleteRelationship} onClose={() => dispatch({ type: 'close-inspector' })} />}

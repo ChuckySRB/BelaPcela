@@ -496,8 +496,14 @@ kbd { font: 11px var(--bp-font-body); border: 1px solid var(--bp-border); border
 }
 
 .person-reference { border-style: dashed; }
-.person-reference-badge { position: absolute; top: 11px; right: 10px; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 6px; background: var(--bp-card); color: var(--bp-forest); }
-.person-reference[data-detail='far'] .person-reference-badge { display: none; }
+.person-appearance { position: relative; }
+.person-card--linked { padding-bottom: 52px; }
+.person-card--linked:not([data-detail='far']) .portrait { width: 76px; }
+.person-card--linked .person-node-name { margin-top: 7px; }
+.person-card--linked .person-kinship-label { margin-top: 5px; padding-block: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.person-card--linked .person-node-years { margin-top: 3px; }
+.appearance-jump { position: absolute; bottom: 7px; left: 8px; right: 8px; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; padding: 5px 8px; border: 1px solid var(--bp-brass); border-radius: 6px; background: var(--bp-brass-light); color: var(--bp-forest-deep); font-size: 17px; font-weight: 700; }
+.appearance-jump:hover, .appearance-jump:focus-visible { background: var(--bp-forest); color: var(--bp-paper); }
 .relation-group + .relation-group { margin-top: 14px; }
 .relation-group h4 { margin: 0 0 4px; color: var(--bp-forest); font-size: 13px; }
 .unconnected-note summary { display: flex; align-items: center; gap: 7px; min-height: 44px; cursor: pointer; }
