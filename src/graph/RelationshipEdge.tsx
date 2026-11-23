@@ -7,9 +7,8 @@ export function RelationshipEdge(props: EdgeProps<RelationshipFlowEdge>) {
   const { relation, highlighted } = props.data!;
   const { inspectFamily } = useGraphActions();
   const { sourceX, sourceY, targetX, targetY } = props;
-  // Every member of this family has the same y on its side of the junction.
-  // Identical rail heights join the individual drops into a single sibling line.
-  const rail = (sourceY + targetY) / 2;
+  // A child on a more distant row still shares the rail immediately below its household.
+  const rail = sourceY + Math.min(28, (targetY - sourceY) / 2);
   const sharedPath = `M ${sourceX},${sourceY} V ${rail} H ${targetX}`;
   const drop = `M ${targetX},${rail} V ${targetY}`;
   const dashed = !['biological', 'connection'].includes(relation.kind);

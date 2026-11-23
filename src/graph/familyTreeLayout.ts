@@ -19,10 +19,56 @@ interface FamilyPlacement {
   center: number;
 }
 
+type GenerationLinks = Map<string, { id: string; offset: number }[]>;
+
+/** Unequal lines of descent can meet in marriage. Keep each set of partners on
+ * one level, then place each level below its deepest parent. A partnership
+ * between an ancestor and descendant makes even this constraint impossible. */
+function relaxedRows(component: string[], links: GenerationLinks): Map<string, number> | undefined {
+  const level = new Map<string, string>();
+  const children = new Map<string, Set<string>>();
+  for (const start of component) {
+    if (level.has(start)) continue;
+    const queue = [start];
+    level.set(start, start);
+    children.set(start, new Set());
+    for (let i = 0; i < queue.length; i++) {
+      for (const edge of links.get(queue[i]) ?? []) {
+        if (edge.offset || level.has(edge.id)) continue;
+        level.set(edge.id, start);
+        queue.push(edge.id);
+      }
+    }
+  }
+  const pending = new Map([...children.keys()].map(id => [id, 0]));
+  for (const id of component) {
+    const descendants = children.get(level.get(id)!)!;
+    for (const edge of links.get(id) ?? []) {
+      if (edge.offset !== 1) continue;
+      const child = level.get(edge.id)!;
+      if (descendants.has(child)) continue;
+      descendants.add(child);
+      pending.set(child, pending.get(child)! + 1);
+    }
+  }
+  const roots = [...pending.keys()].filter(id => !pending.get(id));
+  const rank = new Map<string, number>();
+  for (let i = 0; i < roots.length; i++) {
+    const id = roots[i];
+    for (const child of children.get(id)!) {
+      rank.set(child, Math.max(rank.get(child) ?? 0, (rank.get(id) ?? 0) + 1));
+      pending.set(child, pending.get(child)! - 1);
+      if (!pending.get(child)) roots.push(child);
+    }
+  }
+  if (roots.length !== children.size) return undefined;
+  return new Map(component.map(id => [id, rank.get(level.get(id)!) ?? 0]));
+}
+
 /** Propagate signed generation offsets across households, including across roots.
  * Parents share the family's row and children are one row below it. */
 function generationRows(people: ReadonlyMap<string, { id: string }>, families: FamilyGroup[], depth: Map<string, number>) {
-  const adjacency = new Map<string, { id: string; offset: number }[]>();
+  const adjacency: GenerationLinks = new Map();
   function connect(person: string, family: string, offset: number) {
     const from = adjacency.get(person) ?? [];
     const to = adjacency.get(family) ?? [];
@@ -58,11 +104,10 @@ function generationRows(people: ReadonlyMap<string, { id: string }>, families: F
         } else if (previous !== expected) consistent = false;
       }
     }
-    // A person can be related by paths of different lengths. When exact rows
-    // disagree, keep that component's local parent-above-child tree layout.
+    const relaxed = consistent ? undefined : relaxedRows(component, adjacency);
     for (const cardId of component) if (cardId.startsWith('person:')) {
       const personId = cardId.slice(7);
-      rows.set(personId, consistent ? offsets.get(cardId)! - earliest : depth.get(personId) ?? 0);
+      rows.set(personId, consistent ? offsets.get(cardId)! - earliest : relaxed?.get(cardId) ?? depth.get(personId) ?? 0);
     }
   }
   return rows;

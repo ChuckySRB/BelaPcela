@@ -14,8 +14,12 @@ export function siblingRelation(archive: FamilyArchive, a: string, b: string): K
   if (!shared.length) return;
   const person = archive.people.find(p => p.id === b);
   const nonBiological = archive.parentChildRelationships.some(r => shared.includes(r.parentId) && [a, b].includes(r.childId) && r.kind !== 'biological');
-  return { category: 'direct', label: nonBiological ? `${gendered(person, 'Брат', 'Сестра')} · породична веза` : shared.length > 1 ? gendered(person, 'Брат', 'Сестра') : gendered(person, 'Полубрат', 'Полусестра'),
-    detail: nonBiological ? 'Заједничко усвојитељско или друго родитељство.' : shared.length > 1 ? 'Најмање два заједничка уписана родитеља.' : 'Један заједнички уписан родитељ. Непознато родитељство може променити овај назив.' };
+  const sibling = gendered(person, 'Брат', 'Сестра');
+  if (nonBiological) return { category: 'direct', label: sibling + ' · породична веза', detail: 'Заједничко усвојитељско или друго родитељство.' };
+  if (shared.length > 1) return { category: 'direct', label: sibling, detail: 'Најмање два заједничка уписана родитеља.' };
+  const hasOtherParent = (id: string) => archive.parentChildRelationships.some(r => r.childId === id && r.kind === 'biological' && r.parentId !== shared[0]);
+  if (hasOtherParent(a) && hasOtherParent(b)) return { category: 'direct', label: gendered(person, 'Полубрат', 'Полусестра'), detail: 'Један заједнички биолошки родитељ и два различита друга родитеља.' };
+  return { category: 'direct', label: sibling, detail: 'Један заједнички уписан родитељ. Други родитељ није познат за обе особе.' };
 }
 
 type Step = { distance: number; first?: string; nonBiological: boolean };

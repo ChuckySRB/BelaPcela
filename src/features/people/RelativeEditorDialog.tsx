@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { ArrowLeft, ArrowRight, Baby, GitFork, UserRound, Users } from 'lucide-react';
 import { Modal } from '../../components/Modal';
 import type { FamilyArchive, ParentageKind, Partnership, Person } from '../../domain/model';
-import { parentageLabels, partnershipLabels, personLabel, searchPeople } from '../../domain/people';
+import { lifeYears, parentageLabels, partnershipLabels, personLabel, searchPeople } from '../../domain/people';
 import type { ArchiveCommand, RelativeKind } from '../../services/commands';
 
 const options: { kind: RelativeKind; label: string; icon: typeof Users; detail: string }[] = [
@@ -33,6 +33,7 @@ export function RelativeEditorDialog({ anchorId, archive, onClose, onSave, onRel
   const otherParent = archive.people.find(person => person.id === otherParentId);
   const available = searchPeople(archive.people, query).filter(person => person.id !== anchorId);
   const matches = name.trim().length >= 3 ? searchPeople(archive.people, name.trim()).filter(person => person.id !== anchorId).slice(0, 4) : [];
+  const candidateLabel = (person: Person) => [personLabel(person), lifeYears(archive, person.id) || person.occupation].filter(Boolean).join(' · ');
   const targetName = targetMode === 'new' ? name.trim() || 'Неименована особа' : target ? personLabel(target) : '';
   const kindLabel = options.find(option => option.kind === relationship)?.label;
   const save = async () => {
@@ -54,12 +55,12 @@ export function RelativeEditorDialog({ anchorId, archive, onClose, onSave, onRel
     {step === 'details' && <form className="editor-form" onSubmit={event => { event.preventDefault(); if (targetMode === 'existing' && !target) { setError('Изаберите постојећу особу.'); return; } if (relationship === 'sibling' && targetMode === 'existing' && sharedParents(archive, anchorId, targetId).length) { setError('Сродство већ произлази из заједничких родитеља.'); return; } setError(''); setStep('review'); }}>
       <div className="mode-switch" role="group" aria-label="Избор особе за везу"><button type="button" aria-pressed={targetMode === 'new'} onClick={() => setTargetMode('new')}>Нова особа</button><button type="button" aria-pressed={targetMode === 'existing'} onClick={() => setTargetMode('existing')}>Постојећа особа</button></div>
       {targetMode === 'new' ? <label className="editor-field">Име и презиме (необавезно)<input maxLength={200} value={name} onChange={event => setName(event.target.value)} /></label>
-        : <><label className="editor-field">Претражи постојеће особе<input value={query} onChange={event => setQuery(event.target.value)} /></label><label className="editor-field">Особа за повезивање<select required value={targetId} onChange={event => { setTargetId(event.target.value); if (event.target.value === otherParentId) setOtherParentId(''); }}><option value="">Изаберите особу…</option>{available.map(person => <option key={person.id} value={person.id}>{personLabel(person)}</option>)}</select></label></>}
-      {targetMode === 'new' && matches.length > 0 && <section className="repeatable-fields"><h3>Већ постоји у збирци?</h3>{matches.map(person => <button key={person.id} type="button" className="text-button" onClick={() => { setTargetId(person.id); setTargetMode('existing'); setQuery(''); if (otherParentId === person.id) setOtherParentId(''); }}>Повежи: {personLabel(person)}</button>)}</section>}
+        : <><label className="editor-field">Претражи постојеће особе<input value={query} onChange={event => setQuery(event.target.value)} /></label><label className="editor-field">Особа за повезивање<select required value={targetId} onChange={event => { setTargetId(event.target.value); if (event.target.value === otherParentId) setOtherParentId(''); }}><option value="">Изаберите особу…</option>{available.map(person => <option key={person.id} value={person.id}>{candidateLabel(person)}</option>)}</select></label></>}
+      {targetMode === 'new' && matches.length > 0 && <section className="repeatable-fields"><h3>Већ постоји у збирци?</h3>{matches.map(person => <button key={person.id} type="button" className="text-button" onClick={() => { setTargetId(person.id); setTargetMode('existing'); setQuery(''); if (otherParentId === person.id) setOtherParentId(''); }}>Повежи: {candidateLabel(person)}</button>)}</section>}
       {targetMode === 'new' && <label className="editor-field">Пол<select value={gender} onChange={event => setGender(event.target.value as Person['gender'])}>{Object.entries(genderLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>}
       {(relationship === 'parent' || relationship === 'child') && <label className="editor-field">Врста родитељства<select value={parentageKind} onChange={event => setParentageKind(event.target.value as ParentageKind)}>{Object.entries(parentageLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>}
       {relationship === 'partner' && <label className="editor-field">Врста партнерске везе<select value={partnershipKind} onChange={event => setPartnershipKind(event.target.value as Partnership['kind'])}>{Object.entries(partnershipLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>}
-      {relationship === 'child' && <label className="editor-field">Други родитељ (ако је познат)<select value={otherParentId} onChange={event => setOtherParentId(event.target.value)}><option value="">Није познат / не додај другог родитеља</option>{archive.people.filter(person => person.id !== anchorId && (targetMode !== 'existing' || person.id !== targetId)).map(person => <option key={person.id} value={person.id}>{personLabel(person)}</option>)}</select></label>}
+      {relationship === 'child' && <label className="editor-field">Други родитељ (ако је познат)<select value={otherParentId} onChange={event => setOtherParentId(event.target.value)}><option value="">Није познат / не додај другог родитеља</option>{archive.people.filter(person => person.id !== anchorId && (targetMode !== 'existing' || person.id !== targetId)).map(person => <option key={person.id} value={person.id}>{candidateLabel(person)}</option>)}</select></label>}
       {relationship === 'child' && <p className="prototype-note">{partnerIds.length === 1 ? 'Други родитељ је предложен из партнерске везе. Проверите избор; можете га променити или уклонити.' : partnerIds.length > 1 ? 'Особа има више партнерских веза. Изаберите другог родитеља.' : 'Нема забележеног партнера. Другог родитеља можете изабрати ручно.'}</p>}
       {relationship === 'sibling' && <p className="callout">Ова веза се бележи непосредно. Не додајемо претпостављене родитеље.</p>}
       {error && <p className="form-error" role="alert">{error}</p>}
@@ -72,4 +73,3 @@ export function RelativeEditorDialog({ anchorId, archive, onClose, onSave, onRel
     </div>{error && <p className="form-error" role="alert">{error}</p>}{onReload && error.includes('другом прозору') && <button className="text-button" onClick={() => void onReload()}>Освежи збирку и задржи унос</button>}<div className="editor-actions"><button className="button" disabled={busy} onClick={() => { setStep('details'); setError(''); }}>Назад</button><button className="button button--primary" disabled={busy} onClick={() => void save()}>{busy ? 'Чување…' : 'Потврди и сачувај'}</button></div></>}
   </Modal>;
 }
-

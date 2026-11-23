@@ -41,7 +41,8 @@ describe('relative to the focused person', () => {
     expect(kinshipFromFocus(archive, 'me').get('uncle')?.label).toBe('Ујак');
     delete archive.people.find(p => p.id === 'uncle')!.gender;
     expect(kinshipFromFocus(archive, 'me').get('uncle')?.label).toContain('Тетка');
-    expect(siblingRelation(archive, 'me','half')?.detail).toContain('Непознато родитељство');
+    archive.parentChildRelationships = archive.parentChildRelationships.filter(r => r.id !== 'other-half');
+    expect(siblingRelation(archive, 'me', 'half')?.label).toBe('Сестра');
     archive.parentChildRelationships.find(r => r.id === 'dad-half')!.kind = 'adoptive';
     expect(siblingRelation(archive, 'me','half')?.label).toContain('породична веза');
     expect(kinshipFromFocus(archive, 'son').get('me')?.label).toBe('Отац');

@@ -5,7 +5,7 @@ import { HexBadge } from '../components/HexBadge';
 import { Portrait } from '../components/Portrait';
 import { lifeYears, personLabel } from '../domain/people';
 import { useGraphActions } from './GraphActions';
-import { detailLevel, shortName } from './semanticZoom';
+import { detailLevel } from './semanticZoom';
 import { PersonHoverCard, usePersonPreview } from './PersonHoverCard';
 
 export type AppearanceLink = { id: string; left: boolean };
@@ -55,7 +55,7 @@ export const PortraitPersonNode = memo(function PortraitPersonNode({ data, selec
         {data.focused && <HexBadge variant="brass" label="Централна особа" className="person-focus-badge"><Crosshair size={13} /></HexBadge>}
         {person.identityNote && <span className="identity-marker" title={`Идентитет захтева проверу: ${person.identityNote}`} aria-hidden="true">?</span>}
         <Portrait person={person} archive={archive} />
-        <span className="person-node-name"><span className="full-person-name">{name}</span><span className="short-person-name" aria-hidden="true">{shortName(name)}</span></span>
+        <span className="person-node-name">{name}</span>
         {kinship && <span className="person-kinship-label">{kinship.label}</span>}
         {years && <span className="person-node-years">{years}</span>}
       </button>

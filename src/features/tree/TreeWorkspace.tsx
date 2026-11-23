@@ -132,7 +132,12 @@ function Canvas({ archive, ui, dispatch, actions, active, kinships }: WorkspaceP
       ...(household?.childIds.map(id => `person:${id}`) ?? []),
     ]);
     const local = layout.nodes.filter(node => localIds.has(node.id) && visible.has(node.id));
-    const windows = [local, local.filter(node => node.y <= person.y), local.filter(node => node.y >= person.y)];
+    const windows = [
+      local,
+      local.filter(node => node.y <= person.y),
+      local.filter(node => node.y >= person.y),
+      local.filter(node => node.y === person.y),
+    ];
     // Leave more room below the family for the fixed zoom controls on a phone.
     const padding = narrow ? 72 : 80;
     const verticalOffset = sheet + (narrow && !sheet ? 48 : 0);

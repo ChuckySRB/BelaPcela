@@ -131,6 +131,21 @@ describe('generation tree layout', () => {
     expect(y('child') - y('parent')).toBe(y('parent') - y('grandparent'));
   });
 
+  it('keeps a partner on one row when marriages connect lines of unequal length', () => {
+    const archive: FamilyArchive = { ...demoArchive,
+      people: ['root', 'left', 'right', 'grandchild', 'spouse'].map(id => ({ id })),
+      parentChildRelationships: [['root', 'left'], ['root', 'right'], ['right', 'grandchild']]
+        .map(([parentId, childId]) => ({ id: parentId + childId, parentId, childId, kind: 'biological' })),
+      partnerships: ['left', 'grandchild'].map(id => ({ id, personIds: [id, 'spouse'], kind: 'married' })),
+      kinshipAssertions: [],
+    };
+    const { nodes } = familyTreeLayout(service.project(archive, whole));
+    const row = (id: string) => nodes.find(n => n.personId === id)!.y;
+    expect(row('left')).toBe(row('grandchild'));
+    expect(row('right')).toBeLessThan(row('grandchild'));
+    expect(nodes.filter(n => n.personId === 'spouse').every(n => n.y === row('left'))).toBe(true);
+  });
+
   it('keeps parentage downward when recorded paths require incompatible generation rows', () => {
     const archive: FamilyArchive = { ...demoArchive,
       people: ['a', 'b', 'c'].map(id => ({ id })),

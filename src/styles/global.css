@@ -311,11 +311,10 @@ kbd { font: 11px var(--bp-font-body); border: 1px solid var(--bp-border); border
 /* Retain the touch target while letting the brass junction recede at overview zoom. */
 .family-hub > .hex-badge { transform: scale(clamp(1, calc(1 / var(--bp-graph-zoom, 1)), 2)); transform-origin: center; }
 .family-hub .hex-badge > svg, .family-hub .hub-dot { transform: scale(clamp(.3, calc(var(--bp-graph-zoom, 1) * 2), 1)); transform-origin: center; }
-.short-person-name { display: none; }
 .person-card[data-detail='medium'] { justify-content: center; }
+.person-card[data-detail='medium'] .person-node-name { font-size: 17px; max-height: 44px; }
+.person-card .portrait img { object-position: center 24%; }
 .person-card[data-detail='medium'] .portrait { width: 86px; }
-.person-card[data-detail='medium'] .full-person-name { display: none; }
-.person-card[data-detail='medium'] .short-person-name { display: inline; font-size: 19px; }
 .person-card[data-detail='medium'] .person-node-years { display: none; }
 .person-card[data-detail='far'] { justify-content: center; background: transparent; border-color: transparent; box-shadow: none; }
 .person-card[data-detail='far'] .portrait { width: 154px; height: 154px; aspect-ratio: 1; border-radius: 50%; }
