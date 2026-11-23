@@ -12,6 +12,10 @@ The app runs in your browser. Family data and original files stay in that browse
 
 [Упутство на српском](docs/USER_GUIDE.sr.md) · [Development](docs/DEVELOPMENT.md) · [Archive format](ARCHIVE_FORMAT.md) · [Release notes](CHANGELOG.md)
 
+## Историјски пример
+
+У **Подешавањима** изаберите **Отвори историјски пример** да истражите Немањиће у засебној збирци. [Водич кроз династију и задужбине](docs/NEMANJICI.sr.md) · [Збирка са сликама за увоз](public/examples/nemanjici.zip)
+
 ## What you can do
 
 - **Explore your family:** pan and zoom, search people, choose a reference person, see Serbian kinship labels and a highlighted direct family line, collapse descendants and open full profiles while preserving your tree viewpoint.
