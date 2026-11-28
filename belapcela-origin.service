@@ -1,0 +1,17 @@
+[Unit]
+Description=BelaPcela Nginx origin
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+RuntimeDirectory=belapcela-origin
+ExecStartPre=/usr/sbin/nginx -t -e stderr -p %t/belapcela-origin/ -c %h/apps/BelaPcela/nginx-origin.conf
+ExecStart=/usr/sbin/nginx -e stderr -p %t/belapcela-origin/ -c %h/apps/BelaPcela/nginx-origin.conf -g 'daemon off;'
+ExecReload=/bin/kill -HUP $MAINPID
+KillSignal=SIGQUIT
+TimeoutStopSec=10
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

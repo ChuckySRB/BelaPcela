@@ -1,0 +1,17 @@
+# Include only BelaPcela's production build inputs.
+**
+!package.json
+!package-lock.json
+!LICENSE
+!index.html
+!vite.config.ts
+!tsconfig*.json
+!nginx.conf
+!build/
+!build/offlineShell.ts
+!public/
+!public/**
+!scripts/
+!scripts/third-party-notices.mjs
+!src/
+!src/**
