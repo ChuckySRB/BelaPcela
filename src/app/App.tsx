@@ -1,5 +1,6 @@
+import { CollectionPicker } from '../components/CollectionPicker';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useReducer, useState } from 'react';
-import { Archive, ArrowDownToLine, CalendarDays, ChevronRight, GitBranch, Info, MapPin, Redo2, Search, Settings2, Undo2, Users, ShieldCheck, Leaf, Sun, Moon } from 'lucide-react';
+import { Archive, ArrowDownToLine, CalendarDays, GitBranch, Info, MapPin, Redo2, Search, Settings2, Undo2, Users, ShieldCheck, Leaf, Sun, Moon } from 'lucide-react';
 import { BrandMark } from '../components/BrandMark';
 import { HexBadge } from '../components/HexBadge';
 import { personLabel } from '../domain/people';
@@ -131,7 +132,7 @@ function ArchiveApp({ store }: { store: ArchiveStore }) {
     <a className="skip-link" href="#main-content" onClick={event => { event.preventDefault(); document.querySelector<HTMLElement>(profile ? '.profile-page h1' : treeActive ? '#tree-title' : '.catalog-page h1')?.focus(); }}>Пређи на садржај</a>
     <header className="topbar">
       <a className="brand" href="#/tree" aria-label="БелаПчела · почетна"><BrandMark /><span><strong>Бела Пчела</strong><small>ПОРОДИЧНО СТАБЛО</small></span></a>
-      <div className="archive-breadcrumb"><span />{archive.name}<ChevronRight size={14} /><span className="demo-label">Локално</span></div>
+      <CollectionPicker store={store} create={() => { if (!settingsRoute) sessionStorage.setItem('bp-new-collection', '1'); navigate('/settings'); window.dispatchEvent(new Event('new-collection')); }} />
       <button className="global-search" aria-label="Претражи породичну збирку" onClick={() => setDialog({ kind: 'search' })}><Search size={18} /><span>Пронађите особу…</span><kbd>Ctrl K</kbd></button>
       {(store.status === 'saving' || store.error) && <div className={`local-status ${store.error ? 'has-error' : ''}`} role="status" title={store.error || 'Подаци се чувају само у овом прегледачу'}><ShieldCheck size={17} /><span>{store.status === 'saving' ? 'Чување…' : store.status === 'error' ? 'Није сачувано' : 'Сачувано'}</span></div>}
       <div className="history-actions" aria-label="Историја измена"><button className="icon-button" disabled={!store.canUndo || store.status === 'saving'} aria-label="Поништи" title={`Поништи (Ctrl+Z)${store.undoLabel ? ` · ${store.undoLabel}` : ''}`} onClick={() => void store.undo().catch(() => undefined)}><Undo2 size={17} /></button><button className="icon-button" disabled={!store.canRedo || store.status === 'saving'} aria-label="Понови" title={`Понови (Ctrl+Shift+Z)${store.redoLabel ? ` · ${store.redoLabel}` : ''}`} onClick={() => void store.redo().catch(() => undefined)}><Redo2 size={17} /></button></div>
