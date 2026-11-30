@@ -1,3 +1,4 @@
+import type { MediaFileInput } from '../storage/mediaFiles';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { demoArchive } from '../domain/fixtures';
 import { DomainError } from '../domain/validation';
@@ -37,7 +38,7 @@ export function useArchive() {
       setStatus('error'); setError(message); throw new Error(message);
     }
   }, []);
-  const execute = useCallback((command: ArchiveCommand) => run(dispatcher => dispatcher.execute(command)), [run]);
+  const execute = useCallback((command: ArchiveCommand, files?: MediaFileInput[]) => run(dispatcher => dispatcher.execute(command, files)), [run]);
   const undo = useCallback(() => run(dispatcher => dispatcher.undo()), [run]);
   const redo = useCallback(() => run(dispatcher => dispatcher.redo()), [run]);
   const uploadFiles = useCallback((files: File[], links: MediaLink[]) => run(async dispatcher => {

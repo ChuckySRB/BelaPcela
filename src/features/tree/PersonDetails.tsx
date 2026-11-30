@@ -1,3 +1,4 @@
+import type { MediaFileInput } from '../../storage/mediaFiles';
 import { ArrowUpRight, Crosshair, MapPin, Plus, X, ArrowLeft, ChevronRight, Pencil, Trash2, Leaf } from 'lucide-react';
 import type { FamilyArchive, Person, RelationshipRef } from '../../domain/model';
 import { lifeYears, personLabel, relatives } from '../../domain/people';
@@ -85,7 +86,7 @@ export function PersonInspector({ person, archive, actions, focused, onClose, hi
   </aside>;
 }
 
-export function PersonProfilePage({ person, archive, actions, onBack, onSave, onReload }: PersonDetailsProps & { onBack: () => void; onSave: (command: ArchiveCommand) => Promise<void>; onReload: () => Promise<void> }) {
+export function PersonProfilePage({ person, archive, actions, onBack, onSave, onReload }: PersonDetailsProps & { onBack: () => void; onSave: (command: ArchiveCommand, files?: MediaFileInput[]) => Promise<void>; onReload: () => Promise<void> }) {
   const catalog = useCatalogActions();
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -99,7 +100,7 @@ export function PersonProfilePage({ person, archive, actions, onBack, onSave, on
     <button className="text-button" disabled={busy} onClick={onBack}><ArrowLeft size={17} />Назад на стабло</button>
     <div className="profile-hero"><Portrait person={person} archive={archive} className="portrait--profile" /><div><span className="eyebrow">ПОРОДИЧНА ХРОНИКА</span><h1 tabIndex={-1}>{personLabel(person)}</h1>{person.nickname && <p className="nickname">„{person.nickname}“</p>}{lifeYears(archive, person.id) && <p className="life-years">{lifeYears(archive, person.id)}</p>}{person.occupation && <p>{person.occupation}</p>}<div className="profile-actions"><button ref={editButton} className="button button--primary" disabled={busy} onClick={() => setEditing(value => !value)}><Pencil size={16} />{editing ? 'Затвори уређивање' : 'Измени профил'}</button><button className="button button--outlined" disabled={busy} onClick={() => actions.addRelative(person.id)}><Plus size={17} />Додај сродника</button><button className="text-button" disabled={busy} onClick={() => { actions.focusPerson(person.id); onBack(); }}><Crosshair size={16} />Фокусирај у стаблу</button>{actions.deletePerson && <button className="text-button" disabled={busy} onClick={() => actions.deletePerson?.(person.id)}><Trash2 size={16} />Обриши особу</button>}</div></div></div>
     <div className="profile-columns"><div>
-      {editing ? <section className="profile-edit-section" aria-label="Уређивање профила"><h2>Уређивање профила</h2><PersonEditorForm key={person.id} person={person} archive={archive} onBusyChange={setBusy} onClose={() => setEditing(false)} onReload={onReload} onSave={async command => { await onSave(command); setEditing(false); setBusy(false); }} /></section> : <>
+      {editing ? <section className="profile-edit-section" aria-label="Уређивање профила"><h2>Уређивање профила</h2><PersonEditorForm key={person.id} person={person} archive={archive} onBusyChange={setBusy} onClose={() => setEditing(false)} onReload={onReload} onSave={async (command, files) => { await onSave(command, files); setEditing(false); setBusy(false); }} /></section> : <>
       {person.identityNote && <p className="callout identity-note"><strong>Идентитет захтева проверу.</strong> {person.identityNote}</p>}
       {person.biography && <section className="profile-section"><span className="eyebrow">СЕЋАЊА КОЈА ОСТАЈУ</span><h2>Животна прича</h2>{person.biography.split('\n\n').map(paragraph => <p key={paragraph}>{paragraph}</p>)}</section>}
       <LifeTimeline person={person} archive={archive} />

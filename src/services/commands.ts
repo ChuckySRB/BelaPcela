@@ -16,6 +16,7 @@ const relationshipUpdateSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('partnership'), id: idSchema, changes: z.strictObject({ personIds: z.tuple([idSchema, idSchema]).optional(), kind: partnershipSchema.optional(), fromYear: yearSchema.nullable().optional() }) }),
   z.strictObject({ type: z.literal('kinship'), id: idSchema, changes: z.strictObject({ personIds: z.tuple([idSchema, idSchema]).optional(), label: z.string().trim().min(1).max(200).optional() }) }),
 ]);
+const importedMedia = z.strictObject({ id: idSchema, ...mediaDetailsSchema.omit({ src: true }).required({ originalFilename: true, mimeType: true, size: true }).shape });
 const commandSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('deletePerson'), personId: idSchema, expectedVersion: z.string().min(1) }),
   z.strictObject({ type: z.literal('updateRelationship'), relationship: relationshipUpdateSchema, expectedVersion: z.string().min(1).max(5000) }),
@@ -23,11 +24,11 @@ const commandSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('renameArchive'), name: z.string().trim().min(1).max(200) }),
   z.strictObject({ type: z.literal('savePlace'), placeId: idSchema.optional(), details: placeDetailsSchema.partial() }),
   z.strictObject({ type: z.literal('saveEvent'), eventId: idSchema.optional(), details: eventDetailsSchema.partial(), newPlace: placeDetailsSchema.optional() }),
-  z.strictObject({ type: z.literal('addMedia'), items: z.array(z.strictObject({ id: idSchema, ...mediaDetailsSchema.omit({ src: true }).required({ originalFilename: true, mimeType: true, size: true }).shape })).min(1).max(20) }),
+  z.strictObject({ type: z.literal('addMedia'), items: z.array(importedMedia).min(1).max(20) }),
   z.strictObject({ type: z.literal('updateMedia'), mediaId: idSchema, details: mediaDetailsSchema.omit({ src: true, originalFilename: true, mimeType: true, size: true }).partial() }),
   z.strictObject({ type: z.literal('setPortrait'), personId: idSchema, mediaId: idSchema.nullable() }),
-  z.strictObject({ type: z.literal('createPerson'), person: personDetailsSchema, ...lifeYearsFields }),
-  z.strictObject({ type: z.literal('updatePerson'), personId: idSchema, changes: personDetailsSchema, ...lifeYearsFields }),
+  z.strictObject({ type: z.literal('createPerson'), portrait: importedMedia.optional(), person: personDetailsSchema, ...lifeYearsFields }),
+  z.strictObject({ type: z.literal('updatePerson'), portrait: importedMedia.optional(), personId: idSchema, changes: personDetailsSchema, ...lifeYearsFields }),
   z.strictObject({
     type: z.literal('addRelative'), anchorId: idSchema, relationship: relativeKindSchema,
     target: z.union([z.strictObject({ existingPersonId: idSchema }), z.strictObject({ newPerson: personDetailsSchema })]),
@@ -94,7 +95,15 @@ export function applyCommand(archive: FamilyArchive, input: ArchiveCommand, newI
       else next.events.push(record as LifeEvent);
     }
   }
-  if (command.type === 'addMedia') next.media.push(...command.items);
+  if (command.type === 'addMedia') {
+    next.media.push(...command.items);
+    for (const item of command.items.filter(item => item.mimeType.startsWith('image/'))) {
+      for (const link of item.links || []) {
+        const person = link.entityType === 'person' && next.people.find(p => p.id === link.entityId);
+        if (person && !person.preferredMediaId) person.preferredMediaId = item.id;
+      }
+    }
+  }
   if (command.type === 'updateMedia') {
     const item = next.media.find(item => item.id === command.mediaId);
     if (!item) throw new DomainError('Датотека није у збирци.');
@@ -144,6 +153,11 @@ export function applyCommand(archive: FamilyArchive, input: ArchiveCommand, newI
     Object.assign(person, cleanDetails(command.changes));
     setYear(person.id, 'birth', command.birthYear, command.birthApproximate); setYear(person.id, 'death', command.deathYear, command.deathApproximate);
     personId = person.id;
+  }
+  if ((command.type === 'createPerson' || command.type === 'updatePerson') && command.portrait && personId) {
+    if (!command.portrait.mimeType.startsWith('image/')) throw new DomainError('Изаберите слику за портрет.');
+    next.media.push({ ...command.portrait, links: [{ entityType: 'person', entityId: personId }] });
+    requirePerson(personId).preferredMediaId = command.portrait.id;
   }
   if (command.type === 'addRelative') {
     requirePerson(command.anchorId);

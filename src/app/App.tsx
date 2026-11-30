@@ -1,3 +1,4 @@
+import type { MediaFileInput } from '../storage/mediaFiles';
 import { CollectionPicker } from '../components/CollectionPicker';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useReducer, useState } from 'react';
 import { Archive, ArrowDownToLine, CalendarDays, GitBranch, Info, MapPin, Redo2, Search, Settings2, Undo2, Users, ShieldCheck, Leaf, Sun, Moon } from 'lucide-react';
@@ -116,8 +117,8 @@ function ArchiveApp({ store }: { store: ArchiveStore }) {
     navigate('/tree');
     requestAnimationFrame(() => document.getElementById('tree-title')?.focus());
   };
-  const saveCommand = async (command: ArchiveCommand) => {
-    const result = await store.execute(command);
+  const saveCommand = async (command: ArchiveCommand, files?: MediaFileInput[]) => {
+    const result = await store.execute(command, files);
     if (result.personId && command.type !== 'setPortrait') selectPerson(result.personId);
     if (command.type === 'createPerson') dispatch({ type: 'mode', mode: 'whole' });
     if (command.type === 'savePlace' && !command.placeId && result.recordId) navigate(`/place/${encodeURIComponent(result.recordId)}`);

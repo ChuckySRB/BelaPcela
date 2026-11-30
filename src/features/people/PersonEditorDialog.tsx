@@ -1,3 +1,5 @@
+import { prepareMediaFiles } from '../../services/mediaImport';
+import type { MediaFileInput } from '../../storage/mediaFiles';
 import { GenderField } from '../../components/GenderField';
 import { useEffect, useRef, useState } from 'react';
 import { Plus, X } from 'lucide-react';
@@ -18,7 +20,7 @@ const fields: { key: Field; label: string; kind?: string }[] = [
   { key: 'maidenName', label: 'Девојачко презиме' }, { key: 'identityNote', label: 'Напомена о идентитету', kind: 'textarea' },
 ];
 interface EditorProps {
-  person?: Person; archive: FamilyArchive; onClose: () => void; onSave: (command: ArchiveCommand) => Promise<void>; onReload?: () => Promise<void>;
+  person?: Person; archive: FamilyArchive; onClose: () => void; onSave: (command: ArchiveCommand, files?: MediaFileInput[]) => Promise<void>; onReload?: () => Promise<void>;
 }
 export function PersonEditorDialog(props: EditorProps) {
   const [busy, setBusy] = useState(false);
@@ -39,6 +41,7 @@ export function PersonEditorForm({ person, archive, onClose, onSave, onReload, o
   const initialDraft = useRef(draft);
   const [approximate, setApproximate] = useState(() => ({ birth: !!archive.events.find(event => eventHasSubject(event, person?.id) && event.type === 'birth')?.date?.approximate, death: !!archive.events.find(event => eventHasSubject(event, person?.id) && event.type === 'death')?.date?.approximate }));
   const initialApproximate = useRef(approximate);
+  const [photo, setPhoto] = useState<File>();
   const [portraitId, setPortraitId] = useState(person?.preferredMediaId || '');
   const initialPortrait = useRef(portraitId);
   const [collections, setCollections] = useState(() => collectionDraft(person));
@@ -61,15 +64,16 @@ export function PersonEditorForm({ person, archive, onClose, onSave, onReload, o
       ...(approximate.death !== initialApproximate.current.death ? { deathApproximate: approximate.death } : {}),
     };
     try {
+      const prepared = photo ? await prepareMediaFiles([photo], []) : undefined;
+      const portrait = prepared?.items[0];
       await onSave(person
-        ? { type: 'updatePerson', personId: person.id, changes, ...years }
-        : { type: 'createPerson', person: { ...details, gender, ...normalized, ...portraitChange }, ...years });
+        ? { type: 'updatePerson', portrait, personId: person.id, changes, ...years }
+        : { type: 'createPerson', portrait, person: { ...details, gender, ...normalized, ...portraitChange }, ...years }, prepared?.files);
     } catch (cause) { setError((cause as Error).message); setBusy(false); onBusyChange?.(false); }
   };
   return <div className="person-editor">
-    <p className="dialog-intro">Сви подаци су необавезни. Измене се чувају у овом прегледачу када их потврдите.</p>
     <form ref={form} className="editor-form" onSubmit={event => { event.preventDefault(); void submit(); }}>
-      <fieldset disabled={busy}><GenderField value={gender || 'unknown'} change={setGender} />
+      <fieldset disabled={busy}><label className="file-picker"><span className="button">{photo?.name || (person?.preferredMediaId ? 'Промени профилну слику' : 'Додај профилну слику')}</span><input className="file-overlay" type="file" aria-label="Профилна слика" accept="image/jpeg,image/png,image/webp,image/gif" onChange={event => setPhoto(event.target.files?.[0])} /></label><GenderField value={gender || 'unknown'} change={setGender} />
         {fields.filter(field => active.includes(field.key)).map(field => <div className="editor-field" key={field.key}>
           <div className="field-heading"><label htmlFor={`person-${field.key}`}>{field.label}</label>{field.key !== 'name' && <button type="button" className="icon-button" aria-label={`Уклони поље: ${field.label}`} onClick={() => { setDraft({ ...draft, [field.key]: '' }); setActive(active.filter(key => key !== field.key)); }}><X size={15} /></button>}</div>
           {field.kind === 'textarea'
@@ -78,7 +82,7 @@ export function PersonEditorForm({ person, archive, onClose, onSave, onReload, o
           {field.key.endsWith('Year') && <label className="checkbox-field"><input type="checkbox" disabled={!draft[field.key]} checked={field.key === 'birthYear' ? approximate.birth : approximate.death} onChange={event => setApproximate({ ...approximate, [field.key === 'birthYear' ? 'birth' : 'death']: event.target.checked })} />{field.key === 'birthYear' ? 'Приближна година рођења' : 'Приближна година смрти'}</label>}
         </div>)}
         <details className="add-field-menu"><summary><Plus size={16} />Додај податак</summary><div>{fields.filter(field => !active.includes(field.key)).map(field => <button type="button" key={field.key} onClick={() => setActive([...active, field.key])}>{field.label}</button>)}</div></details>
-        {archive.media.some(item => item.mimeType?.startsWith('image/') || item.src) && <label className="editor-field">Фотографија за приказ<select value={portraitId} onChange={event => setPortraitId(event.target.value)}><option value="">Монограм — без фотографије</option>{archive.media.filter(item => item.mimeType?.startsWith('image/') || item.src).map((media, index) => <option key={media.id} value={media.id}>{media.alt || `Фотографија ${index + 1}`}</option>)}</select></label>}
+        {archive.media.some(item => item.mimeType?.startsWith('image/') || item.src) && <label className="editor-field">Фотографија за приказ<select value={portraitId} onChange={event => { setPhoto(undefined); setPortraitId(event.target.value); }}><option value="">Монограм — без фотографије</option>{archive.media.filter(item => item.mimeType?.startsWith('image/') || item.src).map((media, index) => <option key={media.id} value={media.id}>{media.alt || `Фотографија ${index + 1}`}</option>)}</select></label>}
         <ProfileCollectionsEditor draft={collections} setDraft={setCollections} primaryName={draft.name} primaryOccupation={draft.occupation} setPrimaryName={name => setDraft({ ...draft, name })} setPrimaryOccupation={occupation => { setDraft({ ...draft, occupation }); if (!active.includes('occupation')) setActive([...active, 'occupation']); }} active={activeCollections} setActive={setActiveCollections} />
       </fieldset>
       {error && <p className="form-error" role="alert">{error}</p>}
