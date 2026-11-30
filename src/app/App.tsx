@@ -1,4 +1,5 @@
 import type { MediaFileInput } from '../storage/mediaFiles';
+import { ProjectCredits } from '../components/ProjectCredits';
 import { CollectionPicker } from '../components/CollectionPicker';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useReducer, useState } from 'react';
 import { Archive, ArrowDownToLine, CalendarDays, GitBranch, Info, MapPin, Redo2, Search, Settings2, Undo2, Users, ShieldCheck, Leaf, Sun, Moon } from 'lucide-react';
@@ -154,7 +155,7 @@ function ArchiveApp({ store }: { store: ArchiveStore }) {
     <div className="app-content">
       <OfflineStatus />
       {store.error && <div className="storage-error" role="alert"><span>{store.error}</span><button className="text-button" onClick={() => void store.reload()}>Освежи из локалне збирке</button></div>}
-      <div className="route-workspace" hidden={!treeActive}>{archive.people.length ? <TreeWorkspace archive={archive} ui={ui} dispatch={dispatch} actions={actions} active={treeActive} /> : <EmptyCollection onCreate={() => setDialog({ kind: 'edit' })} onBackup={() => setDialog({ kind: 'backup' })} />}</div>
+      <div className="route-workspace" hidden={!treeActive}>{archive.people.length ? <TreeWorkspace archive={archive} ui={ui} dispatch={dispatch} actions={actions} active={treeActive} /> : <EmptyCollection onCreate={() => setDialog({ kind: 'edit' })} onBackup={() => setDialog({ kind: 'backup' })} />}<ProjectCredits className="home-credits" /></div>
       {profile && <PersonProfilePage key={profile.id} person={profile} archive={archive} actions={actions} onBack={backToTree} onSave={saveCommand} onReload={store.reload} />}
       {placesRoute && <PlacesPage key={route} archive={archive} placeId={routeId('/place/')} />}
       {eventsRoute && <EventsPage key={route} archive={archive} eventId={routeId('/event/')} />}
