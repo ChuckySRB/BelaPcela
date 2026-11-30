@@ -73,16 +73,16 @@ test('delayed hover preview permits pointer travel and keyboard dismissal withou
   await expect(page.getByRole('complementary').getByRole('heading', { name: 'Вера Петронић' })).toBeVisible();
 });
 
-test('Home returns to the central person after zooming away', async ({ page }) => {
+test('H returns to the central person after zooming away', async ({ page }) => {
   const canvas = page.getByTestId('graph-canvas');
-  await page.keyboard.press('Home');
+  await page.keyboard.press('H');
   await expect.poll(() => canvas.getAttribute('data-viewport')).toMatch(/,0\.\d+|,1\.\d+/);
   if (await page.getByRole('button', { name: 'Затвори инспектор' }).isVisible()) {
     await page.getByRole('button', { name: 'Затвори инспектор' }).click();
   }
   await page.getByRole('button', { name: 'Умањи', exact: true }).click();
   const zoomed = await canvas.getAttribute('data-viewport');
-  await page.keyboard.press('Home');
+  await page.keyboard.press('H');
   await expect.poll(() => canvas.getAttribute('data-viewport')).not.toBe(zoomed);
   await expect(canvas).toHaveAttribute('data-focus-person', 'nikola');
 });

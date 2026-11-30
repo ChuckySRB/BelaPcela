@@ -40,7 +40,7 @@ export async function checkFamily(page, filename, screenshots) {
   await page.getByRole('button', { name: 'Уклопи приказ' }).click();
   await expect.poll(async () => Number((await graph.getAttribute('data-viewport')).split(',')[2])).toBeLessThan(0.45);
   await page.screenshot({ path: path.join(screenshots, 'private-family-overview.png') });
-  await page.keyboard.press('Home');
+  await page.keyboard.press('H');
   await expect.poll(async () => Number((await graph.getAttribute('data-viewport')).split(',')[2])).toBeGreaterThanOrEqual(0.45);
   if (await closeInspector.isVisible()) await closeInspector.click();
   await expect(card(initialFocus.id)).toHaveAttribute('data-kinship', 'self');
@@ -54,7 +54,7 @@ export async function checkFamily(page, filename, screenshots) {
   // Jump from the inspector to a known parent, without changing kinship focus.
   const firstParent = archive.parentChildRelationships.find(relation => relation.childId === initialFocus.id);
   if (firstParent) {
-    await page.keyboard.press('Home');
+    await page.keyboard.press('H');
     const name = archive.people.find(person => person.id === firstParent.parentId).name;
     await page.locator('.relation-group').filter({ has: page.getByRole('heading', { name: 'Родитељи', exact: true }) }).getByRole('button').filter({ hasText: name }).click();
     await expect(card(firstParent.parentId)).toHaveAttribute('aria-pressed', 'true');

@@ -85,7 +85,7 @@ function ArchiveApp({ store }: { store: ArchiveStore }) {
         else if (!event.shiftKey && store.canUndo) void store.undo().catch(() => undefined);
         return;
       }
-      if (event.key === 'Home' && route === '/tree' && ui.focusPersonId && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey && !(event.target instanceof Element && event.target.closest('[role=dialog], dialog'))) {
+      if (['h', 'х'].includes(event.key.toLowerCase()) && route === '/tree' && ui.focusPersonId && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey && !(event.target instanceof Element && event.target.closest('[role=dialog], dialog'))) {
         event.preventDefault();
         dispatch({ type: 'locate', personId: ui.focusPersonId });
       }
