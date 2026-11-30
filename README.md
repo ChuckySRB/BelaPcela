@@ -84,4 +84,4 @@ The UI is Serbian Cyrillic; there is no language switch. Mobile testing uses Chr
 
 Bug reports and improvements are welcome; see [Contributing](CONTRIBUTING.md). Please use invented examples in public issues and screenshots.
 
-БелаПчела's application code is licensed under [MIT](LICENSE). Dependencies and fonts retain their own licenses; their full notices are bundled in [third-party notices](public/licenses/THIRD_PARTY_NOTICES.txt) and accessible from **О збирци**.
+БелаПчела's application code is licensed under [MIT](LICENSE). Dependencies and fonts retain their own licenses; their full notices are bundled in [third-party notices](public/licenses/THIRD_PARTY_NOTICES.txt).

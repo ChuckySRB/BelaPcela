@@ -71,8 +71,8 @@ try {
       await page.getByRole('button', { name: 'Отвори изабрану збирку' }).click();
       await expect(page.locator('.person-node')).toHaveCount(11);
       await page.getByRole('button', { name: 'Подешавања', exact: true }).click();
-      await page.getByRole('button', { name: 'О БелаПчели', exact: true }).click();
-      await expect(page.getByRole('dialog', { name: 'О БелаПчели' })).toBeVisible();
+      await page.getByRole('button', { name: 'О нама', exact: true }).first().click();
+      await expect(page.getByRole('dialog', { name: 'О нама' })).toBeVisible();
       await expect(page.getByText(`ВЕРЗИЈА ${version}`)).toBeVisible();
       await page.screenshot({ path: path.join(screenshots, 'about.png') });
       await page.keyboard.press('Escape');

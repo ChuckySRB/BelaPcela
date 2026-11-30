@@ -45,7 +45,7 @@ describe('first-use guidance', () => {
   it('explains local storage and backups and opens settings from the About dialog', async () => {
     const settings = vi.fn();
     render(<AboutDialog onClose={vi.fn()} onSettings={settings} onBackup={vi.fn()} />);
-    expect(screen.getByRole('dialog')).toHaveAccessibleName('О БелаПчели');
+    expect(screen.getByRole('dialog')).toHaveAccessibleName('О нама');
     expect(screen.getByText(`ВЕРЗИЈА ${version}`)).toBeInTheDocument();
     expect(screen.getByText(/Други уређај или прегледач има своју збирку/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Отвори подешавања' }));
@@ -71,7 +71,7 @@ describe('first-use guidance', () => {
     const current = store();
     const about = vi.fn();
     const { rerender } = render(<SettingsPage store={current} onBackup={vi.fn()} onAbout={about} />);
-    await userEvent.click(screen.getByRole('button', { name: 'О БелаПчели' })); expect(about).toHaveBeenCalledOnce();
+    await userEvent.click(screen.getByRole('button', { name: 'О нама' })); expect(about).toHaveBeenCalledOnce();
     await userEvent.type(screen.getByRole('textbox', { name: 'Назив нове збирке' }), 'Будућа збирка');
     rerender(<SettingsPage store={{ ...current, status: 'saving', archive: createEmptyArchive('Промењен назив') }} onBackup={vi.fn()} onAbout={about} />);
     expect(screen.getByRole('textbox', { name: 'Назив збирке' })).toHaveValue('Промењен назив');

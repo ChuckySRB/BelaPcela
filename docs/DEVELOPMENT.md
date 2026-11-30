@@ -99,7 +99,7 @@ The custom Vite build plugin precaches build output and an explicit public-asset
 
 ## Licenses and assets
 
-`npm run licenses` regenerates [full notices](../public/licenses/THIRD_PARTY_NOTICES.txt) from the installed, locked production dependency tree. It checks installed versions and includes actual license/NOTICE files, source locations and the application's MIT text. Commit regenerated notices after changing dependencies; `prebuild` rejects outdated notices. Fonts also retain their original OFL files. The About dialog links to the bundled notices, including offline.
+`npm run licenses` regenerates [full notices](../public/licenses/THIRD_PARTY_NOTICES.txt) from the installed, locked production dependency tree. It checks installed versions and includes actual license/NOTICE files, source locations and the application's MIT text. Commit regenerated notices after changing dependencies; `prebuild` rejects outdated notices. Fonts also retain their original OFL files.
 
 Run `python scripts/generate-icons.py` with Pillow installed to regenerate the light and dark header marks, tab icons and install icons from the original two-logo PNG. The script preserves the proportions of the bee and tree and adds a one-pixel inset on the longest axis for the header and tab. Install icons have extra room for launcher masks. The generated files are committed and the production build uses them directly.
 
