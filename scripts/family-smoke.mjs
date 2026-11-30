@@ -77,8 +77,8 @@ export async function checkFamily(page, filename, screenshots) {
   await page.getByRole('button', { name: 'Додај сродника', exact: true }).click();
   await page.getByRole('button', { name: /^Дете/ }).click();
   await expect(page.getByRole('combobox', { name: /Други родитељ/ })).toHaveValue(partnerId);
-  await page.getByRole('textbox', { name: /Име и презиме/ }).fill('Провера уноса');
-  await page.getByRole('combobox', { name: 'Пол', exact: true }).selectOption('female');
+  await page.getByRole('textbox', { name: /^Име \(/ }).fill('Провера уноса');
+  await page.getByRole('button', { name: 'Женски', exact: true }).click();
   await page.getByRole('button', { name: /Прегледај везу/ }).click();
   await page.getByRole('button', { name: 'Потврди и сачувај', exact: true }).click();
   await expect(page.locator('.person-node')).toHaveCount(archive.people.length + 1);

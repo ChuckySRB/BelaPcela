@@ -66,12 +66,12 @@ describe('accessible shared components', () => {
     render(<RelativeEditorDialog anchorId="nikola" archive={demoArchive} onSave={save} onClose={vi.fn()} />);
     await userEvent.click(screen.getByRole('button', { name: /^Дете/ }));
     expect(screen.getByRole('combobox', { name: /Други родитељ/ })).toHaveValue('');
-    await userEvent.type(screen.getByRole('textbox', { name: /Име и презиме/ }), 'Тест дете');
+    await userEvent.type(screen.getByRole('textbox', { name: /^Име \(/ }), 'Тест дете');
     await userEvent.click(screen.getByRole('button', { name: /Прегледај везу/ }));
     expect(screen.getByText(/Други родитељ није познат/)).toBeInTheDocument();
     expect(save).not.toHaveBeenCalled();
     await userEvent.click(screen.getByRole('button', { name: 'Потврди и сачувај' }));
-    expect(save).toHaveBeenCalledWith({ type: 'addRelative', anchorId: 'nikola', relationship: 'child', target: { newPerson: { name: 'Тест дете', gender: 'unknown' } }, parentageKind: 'biological' });
+    expect(save).toHaveBeenCalledWith({ type: 'addRelative', anchorId: 'nikola', relationship: 'child', target: { newPerson: { name: 'Тест дете Петронић', gender: 'male' } }, parentageKind: 'biological' });
     expect(JSON.stringify(demoArchive)).toBe(before);
   });
 
@@ -92,14 +92,14 @@ describe('accessible shared components', () => {
     await userEvent.click(screen.getByRole('button', { name: /^Дете/ }));
     const parent = screen.getByRole('combobox', { name: /Други родитељ/ });
     expect(parent).toHaveValue('nikola');
-    await userEvent.selectOptions(screen.getByRole('combobox', { name: /^Пол$/ }), 'female');
+    await userEvent.click(screen.getByRole('button', { name: 'Женски' }));
     await userEvent.click(screen.getByRole('button', { name: /Прегледај везу/ }));
     expect(screen.getByText('Други родитељ: Никола Петронић')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /^Назад$/ }));
     await userEvent.selectOptions(screen.getByRole('combobox', { name: /Други родитељ/ }), '');
     await userEvent.click(screen.getByRole('button', { name: /Прегледај везу/ }));
     await userEvent.click(screen.getByRole('button', { name: 'Потврди и сачувај' }));
-    expect(save).toHaveBeenCalledWith(expect.objectContaining({ target: { newPerson: { name: '', gender: 'female' } } }));
+    expect(save).toHaveBeenCalledWith(expect.objectContaining({ target: { newPerson: { name: 'Јовановић', gender: 'female' } } }));
     expect(save.mock.calls[0][0]).not.toHaveProperty('otherParentId');
   });
 
