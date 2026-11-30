@@ -1,6 +1,6 @@
 import { memo, useEffect, useRef } from 'react';
 import { Handle, NodeToolbar, Position, useStore, type Node, type NodeProps } from '@xyflow/react';
-import { Crosshair, Plus, ArrowUpRight, Eye, ArrowLeft, ArrowRight } from 'lucide-react';
+import { Crosshair, Plus, ArrowUpRight, ArrowLeft, ArrowRight } from 'lucide-react';
 import { HexBadge } from '../components/HexBadge';
 import { Portrait } from '../components/Portrait';
 import { lifeYears, personLabel } from '../domain/people';
@@ -41,7 +41,6 @@ export const PortraitPersonNode = memo(function PortraitPersonNode({ data, selec
         <button className="icon-button" aria-label={`Додај сродника: ${name}`} title="Додај сродника" onClick={() => addRelative(person.id)}><Plus size={18} /></button>
         <button className="icon-button" aria-label={`Фокусирај: ${name}`} title="Фокусирај (F)" onClick={() => focusPerson(person.id)}><Crosshair size={18} /></button>
         <button className="icon-button" aria-label={`Отвори профил: ${name}`} title="Отвори профил" onClick={() => openProfile(person.id)}><ArrowUpRight size={18} /></button>
-        <button className="icon-button" aria-label={`Кратак преглед: ${name}`} title="Кратак преглед" onClick={preview.openKeyboard}><Eye size={18} /></button>
       </div>
     </NodeToolbar>}
     <div className="person-appearance" data-person-id={person.id} data-detail={detail}>
