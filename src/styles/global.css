@@ -479,7 +479,7 @@ kbd { font: 11px var(--bp-font-body); border: 1px solid var(--bp-border); border
 .kinship-legend summary::before { content: '+'; color: var(--bp-forest); font-size: 16px; }
 .kinship-legend[open] summary::before { content: '−'; }
 .kinship-legend summary:hover { background: var(--bp-soft); }
-.kinship-legend > div { position: absolute; bottom: calc(100% + 8px); right: 0; z-index: 6; width: min(320px, calc(100vw - 32px)); padding: 12px 18px; border: 1px solid var(--bp-border); border-radius: 10px; background: var(--bp-card); box-shadow: var(--bp-shadow-card); line-height: 1.6; }
+.kinship-legend > div { position: absolute; bottom: calc(100% + 8px); left: 0; z-index: 6; width: min(320px, calc(100vw - 32px)); padding: 12px 18px; border: 1px solid var(--bp-border); border-radius: 10px; background: var(--bp-card); box-shadow: var(--bp-shadow-card); line-height: 1.6; }
 .kinship-legend p { margin: 8px 0; }
 .canvas-footer { flex-wrap: wrap; gap: 8px; }
 .inspector-kinship { display: grid; gap: 5px; padding: 14px; background: var(--bp-paper); border-left: 3px solid var(--bp-forest); line-height: 1.5; }
@@ -488,7 +488,7 @@ kbd { font: 11px var(--bp-font-body); border: 1px solid var(--bp-border); border
   .canvas-footer { gap: 4px 8px; padding: 0 12px; }
   .graph-legend { gap: 8px; }
   .graph-legend .legend-line { width: 12px; }
-  .kinship-legend { font-size: 11px; margin-left: auto; }
+  .kinship-legend { font-size: 11px; }
   .tree-toolbar { gap: 7px; padding: 6px 12px; }
   .tree-toolbar .mode-switch, .focus-context svg { flex-shrink: 0; }
   .tree-toolbar .focus-context { padding: 0 3px; }
