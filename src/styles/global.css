@@ -519,3 +519,5 @@ kbd { font: 11px var(--bp-font-body); border: 1px solid var(--bp-border); border
 
 .source-citation { display: grid; gap: .25rem; margin-block: .8rem; overflow-wrap: anywhere; }
 .source-citation a { width: fit-content; text-decoration: underline; }
+
+.brand-mark {display:inline-flex;flex-shrink:0}.brand-mark img{width:100%;height:100%;object-fit:contain}.brand-mark img:last-child,[data-theme=dark] .brand-mark img:first-child{display:none}[data-theme=dark] .brand-mark img:last-child{display:block}
