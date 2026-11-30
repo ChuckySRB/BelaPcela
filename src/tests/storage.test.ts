@@ -1,8 +1,9 @@
 import 'fake-indexeddb/auto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type Dexie from 'dexie';
+import Dexie from 'dexie';
 import { demoArchive } from '../domain/fixtures';
-import { createFamilyDatabase } from '../storage/database';
+import { archiveStores, createFamilyDatabase } from '../storage/database';
+import { historicalExample } from '../domain/historicalExample';
 import { ArchiveRepository, ConflictError } from '../storage/ArchiveRepository';
 import { CommandDispatcher } from '../services/CommandDispatcher';
 import { applyCommand } from '../services/commands';
@@ -98,6 +99,23 @@ describe('transactional local archive', () => {
 });
 
 describe('starting an independent collection', () => {
+  it('recognizes renamed dynasty collections from before the tree picker included the example', async () => {
+    const name = crypto.randomUUID();
+    const legacy = new Dexie(name);
+    legacy.version(5).stores({ ...archiveStores, mediaFiles: '[archiveId+id], archiveId', preferences: 'key' });
+    await legacy.table('archives').bulkAdd([{ id: 'edited', name: 'Моја хроника' }, { id: 'personal', name: historicalExample.name }]);
+    await legacy.table('people').bulkAdd(['nem', 'zav'].map(id => ({ id, archiveId: 'edited' })));
+    await legacy.table('sources').add({ id: 'katalina', archiveId: 'edited' });
+    legacy.close();
+
+    const upgraded = createFamilyDatabase(name);
+    databases.push(upgraded);
+    expect(await new ArchiveRepository(upgraded).listArchives()).toEqual([
+      { id: 'edited', name: 'Моја хроника', sourceId: historicalExample.id },
+      { id: 'personal', name: historicalExample.name, sourceId: undefined },
+    ]);
+  });
+
   it('starts empty, retains the old archive, supports the first person and remembers the active collection', async () => {
     const { db, repository, dispatcher } = await createStore();
     await dispatcher.execute({ type: 'updatePerson', personId: 'nikola', changes: { nickname: 'Сачувано' } });

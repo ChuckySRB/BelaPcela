@@ -4,6 +4,7 @@ import { ArchiveRepository } from '../storage/ArchiveRepository';
 import { applyCommand, commandLabels, type ArchiveCommand } from './commands';
 import type { MediaFileInput } from '../storage/mediaFiles';
 import type { ImportPlan } from './archiveTransfer';
+import { historicalExample } from '../domain/historicalExample';
 
 interface HistoryEntry { before: FamilyArchive; after: FamilyArchive; label: string }
 export class CommandDispatcher {
@@ -50,7 +51,16 @@ export class CommandDispatcher {
   }
   selectArchive(id: string) {
     return this.serial(async () => {
-      this.snapshot = await this.repository.selectArchive(id, this.snapshot);
+      if (id === historicalExample.id) {
+        const saved = (await this.repository.listArchives()).find(item => item.sourceId === id);
+        if (saved) id = saved.id;
+      }
+      if (id === historicalExample.id) {
+        const { loadHistoricalExample } = await import('./loadHistoricalExample');
+        this.snapshot = await this.repository.importArchive(await loadHistoricalExample(), 'new', this.snapshot);
+      } else {
+        this.snapshot = await this.repository.selectArchive(id, this.snapshot);
+      }
       this.undoStack = []; this.redoStack = []; return this.snapshot;
     });
   }

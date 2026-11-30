@@ -1,6 +1,7 @@
 import type { MediaFileInput } from '../storage/mediaFiles';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { demoArchive } from '../domain/fixtures';
+import { historicalExample } from '../domain/historicalExample';
 import { DomainError } from '../domain/validation';
 import { ArchiveRepository, type ArchiveSnapshot } from '../storage/ArchiveRepository';
 import { CommandDispatcher } from '../services/CommandDispatcher';
@@ -56,9 +57,13 @@ export function useArchive() {
   const createArchive = useCallback(async (name: string) => {
     await run(dispatcher => dispatcher.createArchive(name)); setSession(value => value + 1);
   }, [run]);
+  const listArchives = useCallback(async (): Promise<{ id: string; name: string }[]> => {
+    const saved = await repository.listArchives();
+    return saved.some(item => item.sourceId === historicalExample.id) ? saved : [...saved, historicalExample];
+  }, []);
   return {
     archive: snapshot?.archive || null, status, error, reload, execute, undo, redo, uploadFiles, loadMedia, session, importArchive, selectArchive, createArchive,
-    transferSnapshot: () => repository.transferSnapshot(), listArchives: () => repository.listArchives(),
+    transferSnapshot: () => repository.transferSnapshot(), listArchives,
     canUndo: !!controller.current?.canUndo, canRedo: !!controller.current?.canRedo,
     undoLabel: controller.current?.undoLabel, redoLabel: controller.current?.redoLabel,
   };

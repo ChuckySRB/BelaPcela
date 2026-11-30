@@ -6,7 +6,7 @@ import type { MediaFileInput, StoredMediaFile } from './mediaFiles';
 import type { ImportPlan, TransferSnapshot } from '../services/archiveTransfer';
 import { createEmptyArchive } from '../domain/archive';
 
-interface ArchiveMetadata { id: string; name: string; schemaVersion: number; revision: number; createdAt: string; updatedAt: string }
+interface ArchiveMetadata { id: string; name: string; sourceId?: string; schemaVersion: number; revision: number; createdAt: string; updatedAt: string }
 type StoredEntity = Entity & { archiveId: string; order: number };
 export interface ArchiveSnapshot { archive: FamilyArchive; revision: number }
 export class ConflictError extends DomainError {
@@ -20,8 +20,8 @@ export class ArchiveRepository {
     const active = await this.db.table('preferences').get('activeArchive');
     return active ? this.db.table<ArchiveMetadata>('archives').get(active.value) : this.db.table<ArchiveMetadata>('archives').toCollection().first();
   }
-  async listArchives(): Promise<{ id: string; name: string }[]> {
-    return (await this.db.table<ArchiveMetadata>('archives').toArray()).map(({ id, name }) => ({ id, name }));
+  async listArchives() {
+    return (await this.db.table<ArchiveMetadata>('archives').toArray()).map(({ id, name, sourceId }) => ({ id, name, sourceId }));
   }
   async transferSnapshot(): Promise<TransferSnapshot> {
     return this.db.transaction('r', this.tables(), async () => {
@@ -56,7 +56,8 @@ export class ArchiveRepository {
       await this.writeCollections(archive);
       if (plan.files.length) await this.db.table<StoredMediaFile>('mediaFiles').bulkAdd(plan.files.map(file => ({ ...file, archiveId: archive.id })));
       const now = new Date().toISOString(); const revision = mode === 'replace' ? current.revision + 1 : 0;
-      await this.db.table('archives').put({ id: archive.id, name: archive.name, schemaVersion: DATA_SCHEMA_VERSION, revision, createdAt: mode === 'replace' ? current.createdAt : now, updatedAt: now });
+      const sourceId = mode === 'replace' && plan.archive.id === current.id ? current.sourceId : plan.archive.id;
+      await this.db.table('archives').put({ id: archive.id, name: archive.name, sourceId, schemaVersion: DATA_SCHEMA_VERSION, revision, createdAt: mode === 'replace' ? current.createdAt : now, updatedAt: now });
       await this.db.table('preferences').put({ key: 'activeArchive', value: archive.id });
       return { archive, revision };
     });

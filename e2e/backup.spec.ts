@@ -47,8 +47,8 @@ test('data-only import opens a separate collection and settings can reopen the o
   await expect(page.getByText('Ово је JSON само са подацима. Оригиналне датотеке нису укључене.')).toBeVisible();
   await page.getByRole('checkbox', { name: /Прегледао\/ла сам податке/ }).check(); await page.getByRole('button', { name: 'Потврди увоз' }).click(); await expect(page.getByRole('dialog')).not.toBeVisible();
   await page.getByRole('button', { name: 'Подешавања', exact: true }).click(); await expect(page.getByLabel('Назив збирке', { exact: true })).toHaveValue('Увезена збирка');
-  const originalValue = await page.getByLabel('Сачуване збирке').locator('option').filter({ hasText: 'Почетна збирка' }).getAttribute('value');
-  await page.getByLabel('Сачуване збирке').selectOption(originalValue!); await page.getByRole('button', { name: 'Отвори изабрану збирку' }).click();
+  const originalValue = await page.getByLabel('Доступне збирке').locator('option').filter({ hasText: 'Почетна збирка' }).getAttribute('value');
+  await page.getByLabel('Доступне збирке').selectOption(originalValue!); await page.getByRole('button', { name: 'Отвори изабрану збирку' }).click();
   await page.reload(); await page.getByRole('button', { name: 'Подешавања', exact: true }).click(); await expect(page.getByLabel('Назив збирке', { exact: true })).toHaveValue('Почетна збирка');
 });
 

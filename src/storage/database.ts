@@ -1,4 +1,5 @@
 import Dexie from 'dexie';
+import { historicalExample } from '../domain/historicalExample';
 
 export const collectionKeys = ['people', 'parentChildRelationships', 'partnerships', 'kinshipAssertions', 'events', 'places', 'media', 'sources'] as const;
 export const DATA_SCHEMA_VERSION = 4;
@@ -34,6 +35,17 @@ export function createFamilyDatabase(name = 'BelaPcela'): Dexie {
       await transaction.table('archives').toCollection().modify(record => {
         if (record.schemaVersion === 3) { record.schemaVersion = 4; record.revision += 1; record.updatedAt = new Date().toISOString(); }
       });
+    });
+    // Earlier versions assigned random IDs to imports. Identify existing dynasty copies
+    // by records from the bundled archive, even when their owners renamed them.
+    db.version(6).upgrade(async transaction => {
+      const archives = transaction.table('archives');
+      for (const id of await archives.toCollection().primaryKeys()) {
+        const [nemanja, zavida] = await transaction.table('people').bulkGet([[id, 'nem'], [id, 'zav']]);
+        if (nemanja && zavida && await transaction.table('sources').get([id, 'katalina'])) {
+          await archives.update(id, { sourceId: historicalExample.id });
+        }
+      }
     });
     db.on('versionchange', () => db.close());
     return db;

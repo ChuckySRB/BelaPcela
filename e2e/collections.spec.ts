@@ -13,7 +13,7 @@ test('starts an empty family, adds the first person, reloads and reopens the ret
   await expect(page.locator('.person-node')).toHaveCount(1);
   await page.reload(); await expect(page.locator('.person-node')).toHaveCount(1);
   await page.getByRole('button', { name: 'Подешавања', exact: true }).click();
-  await page.getByLabel('Сачуване збирке').selectOption('demo-petronic');
+  await page.getByLabel('Доступне збирке').selectOption('demo-petronic');
   await page.getByRole('button', { name: 'Отвори изабрану збирку' }).click();
   await expect(page.locator('.person-node')).toHaveCount(11);
   await page.getByRole('button', { name: 'Подешавања', exact: true }).click();
