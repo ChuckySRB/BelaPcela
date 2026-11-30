@@ -85,6 +85,10 @@ function ArchiveApp({ store }: { store: ArchiveStore }) {
         else if (!event.shiftKey && store.canUndo) void store.undo().catch(() => undefined);
         return;
       }
+      if (event.key === 'Home' && route === '/tree' && ui.focusPersonId && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey && !(event.target instanceof Element && event.target.closest('[role=dialog], dialog'))) {
+        event.preventDefault();
+        dispatch({ type: 'locate', personId: ui.focusPersonId });
+      }
       if (event.key === 'Escape' && route === '/tree') dispatch({ type: 'close-inspector' });
       if (event.key.toLowerCase() === 'f' && !event.ctrlKey && !event.metaKey && !event.altKey && ui.selectedPersonId && route === '/tree') {
         event.preventDefault(); focusPerson(ui.selectedPersonId);
@@ -92,7 +96,7 @@ function ArchiveApp({ store }: { store: ArchiveStore }) {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [dialog, ui.selectedPersonId, focusPerson, route, store]);
+  }, [dialog, ui.focusPersonId, ui.selectedPersonId, focusPerson, route, store]);
 
   const profileId = route.startsWith('/person/') ? route.slice('/person/'.length) : null;
   const profile = archive.people.find(person => person.id === profileId);
@@ -145,7 +149,7 @@ function ArchiveApp({ store }: { store: ArchiveStore }) {
         onClick={() => { if (index === 0) navigate('/tree'); else if (index === 1) setDialog({ kind: 'search' }); else if (index === 2) navigate('/places'); else if (index === 3) navigate('/events'); else if (index === 4) navigate('/media'); else navigate('/settings'); }}>
         {active ? <HexBadge label={label} variant="forest"><Icon size={20} /></HexBadge> : <span className="nav-icon"><Icon size={21} strokeWidth={1.5} /></span>}<span>{label}</span>
       </button>; })}</div>
-      <div className="nav-bottom"><Leaf className="nav-leaf" size={24} strokeWidth={1} /><button className="nav-item" title="О БелаПчели" onClick={() => setDialog({ kind: 'about' })}><span className="nav-icon"><Info size={20} /></span><span>О збирци</span></button></div>
+      <div className="nav-bottom"><Leaf className="nav-leaf" size={24} strokeWidth={1} /><button className="nav-item" title="О нама" onClick={() => setDialog({ kind: 'about' })}><span className="nav-icon"><Info size={20} /></span><span>О нама</span></button></div>
     </nav>
     <div className="app-content">
       <OfflineStatus />
