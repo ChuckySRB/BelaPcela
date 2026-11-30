@@ -1,3 +1,4 @@
+import { GenderField } from '../../components/GenderField';
 import { useEffect, useRef, useState } from 'react';
 import { Plus, X } from 'lucide-react';
 import { Modal } from '../../components/Modal';
@@ -5,7 +6,7 @@ import type { FamilyArchive, Person } from '../../domain/model';
 import type { ArchiveCommand } from '../../services/commands';
 import type { PersonDetails } from '../../domain/validation';
 import { ProfileCollectionsEditor, collectionChanges, collectionDraft, type ProfileCollectionsDraft } from './ProfileCollectionsEditor';
-import { genderLabels } from '../../domain/kinship';
+
 import { eventHasSubject } from '../../domain/events';
 
 type Field = 'name' | 'nickname' | 'occupation' | 'biography' | 'birthYear' | 'deathYear' | 'maidenName' | 'identityNote';
@@ -33,7 +34,7 @@ export function PersonEditorForm({ person, archive, onClose, onSave, onReload, o
     deathYear: String(archive.events.find(event => eventHasSubject(event, person?.id) && event.type === 'death')?.date?.year ?? ''),
     maidenName: person?.maidenName || '', identityNote: person?.identityNote || '',
   }));
-  const [gender, setGender] = useState<Person['gender']>(person?.gender || 'unknown');
+  const [gender, setGender] = useState<Person['gender']>(person ? person.gender || 'unknown' : 'male');
   const initialGender = useRef(gender);
   const initialDraft = useRef(draft);
   const [approximate, setApproximate] = useState(() => ({ birth: !!archive.events.find(event => eventHasSubject(event, person?.id) && event.type === 'birth')?.date?.approximate, death: !!archive.events.find(event => eventHasSubject(event, person?.id) && event.type === 'death')?.date?.approximate }));
@@ -68,7 +69,7 @@ export function PersonEditorForm({ person, archive, onClose, onSave, onReload, o
   return <div className="person-editor">
     <p className="dialog-intro">Сви подаци су необавезни. Измене се чувају у овом прегледачу када их потврдите.</p>
     <form ref={form} className="editor-form" onSubmit={event => { event.preventDefault(); void submit(); }}>
-      <fieldset disabled={busy}><label className="editor-field">Пол<select value={gender} onChange={event => setGender(event.target.value as Person['gender'])}>{Object.entries(genderLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+      <fieldset disabled={busy}><GenderField value={gender || 'unknown'} change={setGender} />
         {fields.filter(field => active.includes(field.key)).map(field => <div className="editor-field" key={field.key}>
           <div className="field-heading"><label htmlFor={`person-${field.key}`}>{field.label}</label>{field.key !== 'name' && <button type="button" className="icon-button" aria-label={`Уклони поље: ${field.label}`} onClick={() => { setDraft({ ...draft, [field.key]: '' }); setActive(active.filter(key => key !== field.key)); }}><X size={15} /></button>}</div>
           {field.kind === 'textarea'
